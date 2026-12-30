@@ -56,20 +56,20 @@ function tab(t){document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute(
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{say('');tab(b.dataset.t)});
 const cred=()=>[auth,$('email').value.trim(),$('pass').value];
 $('login').onclick=()=>signInWithEmailAndPassword(...cred()).catch(fail);
-$('signup').onclick=async()=>{const u=$('uname').value.trim();if(!u)return say('Username لکھیں');try{signing=true;const c=await createUserWithEmailAndPassword(...cred());await setDoc(doc(db,'users',c.user.uid),{username:u,email:c.user.email,role:'pending'});location.reload()}catch(e){signing=false;fail(e)}};
+$('signup').onclick=async()=>{const u=$('uname').value.trim();if(!u)return say('Username لکھیں');try{signing=true;const c=await createUserWithEmailAndPassword(...cred());await setDoc(doc(db,'users',c.user.uid),{username:u,email:c.user.email,role:'reader'});location.reload()}catch(e){signing=false;fail(e)}};
 $('reset').onclick=()=>sendPasswordResetEmail(auth,$('email').value.trim()).then(()=>say('Email چیک کریں')).catch(fail);
 $('logout').onclick=()=>signOut(auth).then(()=>location.reload());
 onAuthStateChanged(auth,async user=>{$('auth').hidden=!!user;say('');if(!user||signing)return;
 try{const ref=doc(db,'users',user.uid),s=await getDoc(ref);
-if(!s.exists()){await setDoc(ref,{username:user.email.split('@')[0],email:user.email,role:'pending'})}
-me={uid:user.uid,...(await getDoc(ref)).data()};$('app').hidden=false;
+if(!s.exists()){await setDoc(ref,{username:user.email.split('@')[0],email:user.email,role:'reader'})}
+me={uid:user.uid,...(await getDoc(ref)).data()};if(me.role==='pending'){await updateDoc(ref,{role:'reader'});me.role='reader'}$('app').hidden=false;
 if(me.role!=='owner'&&me.role!=='reader'){document.querySelector('nav').hidden=true;tab('');return say('اکاؤنٹ بن گیا۔ Owner کی منظوری کا انتظار کریں۔')}
 tab('read');start()}catch(e){fail(e)}});
 function start(){
 subs.push(onSnapshot(collection(db,'companies'),s=>{cos={};s.forEach(d=>cos[d.id]=d.data());list()},fail));
 $('day').value=ymd(new Date());report();
 if(me.role==='owner'){$('ut').hidden=false;subs.push(onSnapshot(collection(db,'users'),s=>{$('users').replaceChildren(...s.docs.filter(d=>d.data().role!=='owner').map(d=>{const u=d.data(),on=u.role==='reader',b=el('button',`${u.username} (${u.email}) — ${on?'بند کریں':'منظور کریں'}`);b.onclick=()=>updateDoc(d.ref,{role:on?'pending':'reader'}).catch(fail);return b}))},fail))}}
-function list(){const q=$('find').value.toLowerCase();$('list').replaceChildren(...Object.entries(cos).filter(([,c])=>c.name.toLowerCase().includes(q)).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>{const b=el('button',c.name+(c.n!=null?' — '+c.n:'')+(c.date===ymd(new Date())?' ✓':''));b.onclick=()=>open_(id).catch(fail);return b}))}
+function list(){const q=$('find').value.toLowerCase();$('list').replaceChildren(...Object.entries(cos).filter(([,c])=>String(c.name||'').toLowerCase().includes(q)).sort((a,b)=>String(a[1].name||'').localeCompare(String(b[1].name||''))).map(([id,c])=>{const b=el('button',(c.name||'بے نام کمپنی')+(c.n!=null?' — '+c.n:'')+(c.date===ymd(new Date())?' ✓':''));b.onclick=()=>open_(id).catch(fail);return b}))}
 $('find').oninput=list;
 async function open_(id){const c=cos[id],s=await getDoc(doc(db,'readings',ymd(new Date())+'_'+id));cur=id;
 const o=s.exists()?s.data().o:c.n;$('old').value=o??'';$('old').disabled=me.role!=='owner'&&o!=null;
@@ -110,8 +110,8 @@ $('sum').textContent='ٹوٹل یونٹ: '+r.reduce((a,x)=>a+(x.u||0),0);table('
 $('addb').onclick=async()=>{const v=i=>$(i).value.trim(),name=v('cname');if(!name)return say('نام لکھیں');
 const old=Object.keys(cos).find(k=>cos[k].name===name),code=norm(v('meter'));
 if(code&&Object.keys(cos).some(k=>k!==old&&norm(cos[k].meter)===code))return say('یہ میٹر کوڈ کسی اور کمپنی کا ہے');
-if(old){const x={};for(const k of ['person','phone','addr','meter'])if(v(k))x[k]=v(k);return updateDoc(doc(db,'companies',old),x).then(()=>say(name+': اپ ڈیٹ ہو گئی ✓')).catch(fail)}
-try{await addDoc(collection(db,'companies'),{name,person:v('person'),phone:v('phone'),addr:v('addr'),meter:v('meter'),n:null,m:1,date:null});['cname','person','phone','addr','meter'].forEach(i=>$(i).value='');say(name+': رجسٹر ہو گئی ✓')}catch(e){fail(e)}};
+if(old){const x={};for(const k of ['person','phone','addr','meter'])if(v(k))x[k]=v(k);return updateDoc(doc(db,'companies',old),x).then(()=>say(name+': اپ ڈیٹ ہو گئی ✓');tab('read')).catch(fail)}
+try{await addDoc(collection(db,'companies'),{name,person:v('person'),phone:v('phone'),addr:v('addr'),meter:v('meter'),n:null,m:1,date:null});['cname','person','phone','addr','meter'].forEach(i=>$(i).value='');say(name+': رجسٹر ہو گئی ✓');tab('read')}catch(e){fail(e)}};
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>

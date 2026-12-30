@@ -78,9 +78,13 @@ $('new').value=$('photo').value='';$('pv').hidden=true;$('mult').value=c.m||1;$(
 function units(){const o=$('old').value,n=$('new').value,u=o===''||n===''?null:(n-o)*$('mult').value;$('units').textContent=u??'—';return u}
 $('old').oninput=$('new').oninput=$('mult').onchange=units;
 const norm=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-async function read(f){const url=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.9))};i.onerror=no;i.src=URL.createObjectURL(f)});
-const r=await model.generateContent(['Water meter photo, possibly rotated. Return JSON {"code":"hand-written meter code such as M1, or empty","drum":"digits of the number drum only, or empty","mult":10 or 100 if printed next to the drum, else 1,"sure":true only if code and every drum digit are clearly readable}. Ignore small pointer dials.',{inlineData:{data:url.split(',')[1],mimeType:'image/jpeg'}}]);
-return JSON.parse(r.response.text())}
+async function read(f){const fd=new FormData();fd.append('file',f);fd.append('apikey','helloworld');fd.append('OCREngine','2');fd.append('scale','true');
+const r=await fetch('https://api.ocr.space/parse/image',{method:'POST',body:fd});const j=await r.json();
+const t=(j.ParsedResults&&j.ParsedResults[0]&&j.ParsedResults[0].ParsedText)||'';
+if(!t)throw new Error(j.ErrorMessage||'pic nahi parhi gayi');
+const cm=t.match(/[A-Za-z]\s?[0-9]{1,3}\b/),code=cm?cm[0].replace(/\s/g,'').toUpperCase():'';
+const nums=(t.replace(cm?cm[0]:'','').match(/[0-9][0-9 .,\-]*[0-9]|[0-9]/g)||[]).map(x=>x.replace(/[^0-9]/g,'')).filter(x=>x.length>=4).sort((a,b)=>b.length-a.length);
+return{code,drum:nums[0]||'',mult:1,sure:false}}
 const note=t=>{say(t);$('msg2').textContent=t};
 let busy=false;
 async function photo(f,id){if(!f||busy)return;busy=true;note('تصویر پڑھی جا رہی ہے…');

@@ -110,7 +110,7 @@ $('sum').textContent='ٹوٹل یونٹ: '+r.reduce((a,x)=>a+(x.u||0),0);table('
 $('addb').onclick=async()=>{const v=i=>$(i).value.trim(),name=v('cname');if(!name)return say('نام لکھیں');
 const old=Object.keys(cos).find(k=>cos[k].name===name),code=norm(v('meter'));
 if(code&&Object.keys(cos).some(k=>k!==old&&norm(cos[k].meter)===code))return say('یہ میٹر کوڈ کسی اور کمپنی کا ہے');
-if(old){const x={};for(const k of ['person','phone','addr','meter'])if(v(k))x[k]=v(k);return updateDoc(doc(db,'companies',old),x).then(()=>say(name+': اپ ڈیٹ ہو گئی ✓');tab('read')).catch(fail)}
+if(old){const x={};for(const k of ['person','phone','addr','meter'])if(v(k))x[k]=v(k);return updateDoc(doc(db,'companies',old),x).then(()=>{say(name+': اپ ڈیٹ ہو گئی ✓');tab('read')}).catch(fail)}
 try{await addDoc(collection(db,'companies'),{name,person:v('person'),phone:v('phone'),addr:v('addr'),meter:v('meter'),n:null,m:1,date:null});['cname','person','phone','addr','meter'].forEach(i=>$(i).value='');say(name+': رجسٹر ہو گئی ✓');tab('read')}catch(e){fail(e)}};
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');

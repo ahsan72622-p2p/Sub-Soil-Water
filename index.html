@@ -80,13 +80,17 @@ $('old').oninput=$('new').oninput=$('mult').onchange=units;
 const norm=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 async function read(f){const fd=new FormData();fd.append('file',f);fd.append('apikey','helloworld');fd.append('OCREngine','2');fd.append('scale','true');
 const r=await fetch('https://api.ocr.space/parse/image',{method:'POST',body:fd});const j=await r.json();
-const t=(j.ParsedResults&&j.ParsedResults[0]&&j.ParsedResults[0].ParsedText)||'';
-if(!t)throw new Error(j.ErrorMessage||'pic nahi parhi gayi');
+let t=(j.ParsedResults&&j.ParsedResults[0]&&j.ParsedResults[0].ParsedText)||'';
+if(!t){fd.set('OCREngine','1');const r2=await fetch('https://api.ocr.space/parse/image',{method:'POST',body:fd});const j2=await r2.json();t=(j2.ParsedResults&&j2.ParsedResults[0]&&j2.ParsedResults[0].ParsedText)||''}
+if(!t)throw new Error('pic nahi parhi gayi');
 const nt=t.toUpperCase().replace(/[^A-Z0-9]/g,'');
 let code='';for(const k in cos){const mc=norm(cos[k].meter);if(mc&&nt.includes(mc)){code=mc;break}}
 const cm=null;
-const nums=(t.replace(cm?cm[0]:'','').match(/[0-9][0-9 .,\-]*[0-9]|[0-9]/g)||[]).map(x=>x.replace(/[^0-9]/g,'')).filter(x=>x.length>=4).sort((a,b)=>b.length-a.length);
-return{code,drum:nums[0]||'',mult:1,sure:false}}
+const comp=Object.values(cos).find(c=>norm(c.meter)===code),ol=comp&&comp.n!=null?String(comp.n).length:6;
+const nums=(t.match(/[0-9][0-9\s.,\-]*[0-9]|[0-9]/g)||[]).map(x=>x.replace(/[^0-9]/g,'')).filter(x=>x.length>=4).sort((a,b)=>Math.abs(a.length-ol)-Math.abs(b.length-ol)||b.length-a.length);
+const lt=t.toLowerCase().replace(/×/g,'x');
+const mult=/x\s*100/.test(lt)?100:/x\s*10(?![0-9.])/.test(lt)?10:1;
+return{code,drum:nums[0]||'',mult,sure:false}}
 const note=t=>{say(t);$('msg2').textContent=t};
 let busy=false;
 async function photo(f,id){if(!f||busy)return;busy=true;note('تصویر پڑھی جا رہی ہے…');

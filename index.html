@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sub Soil Water میٹر ریڈنگ</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#06677f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{color-scheme:light;--bg:#f2f6f8;--card:#fff;--ink:#12252e;--mut:#5b6d75;--line:#cfdbe0;--acc:#06677f;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e181d;--card:#17252c;--ink:#e8f1f4;--mut:#9bb0b9;--line:#31454f;--acc:#4cc3de;--on:#062028}}
@@ -88,7 +92,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getFirestore, collection, doc, onSnapshot, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyCgTu3fTKOTKBGEElUzBKnzdJCk6N87I8g",authDomain:"sub-soil-water-a3e95.firebaseapp.com",projectId:"sub-soil-water-a3e95",storageBucket:"sub-soil-water-a3e95.firebasestorage.app",messagingSenderId:"799427374446",appId:"1:799427374446:web:2ceca55a0de2707c97657f",measurementId:"G-E2XWHLP7LK"};
 const fdb=getFirestore(initializeApp(firebaseConfig));
-const fireDb={collection:path=>({onSnapshot:(cb,err)=>onSnapshot(collection(fdb,path),snap=>cb({docs:snap.docs.map(d=>({id:d.id,data:()=>d.data()}))}),err)}),doc:path=>({set:data=>setDoc(doc(fdb,path),data),get:async()=>{const x=await getDoc(doc(fdb,path));return{exists:x.exists(),data:()=>x.data()}},delete:()=>deleteDoc(doc(fdb,path))})};
+const fireDb={collection:path=>({onSnapshot:(cb,err)=>onSnapshot(collection(fdb,path),snap=>cb({docs:snap.docs.map(d=>({id:d.id,data:()=>d.data()}))}),[STRIPPED] x=await getDoc(doc(fdb,path));return{exists:x.exists(),data:()=>x.data()}},[STRIPPED]
 const $=i=>document.getElementById(i);
 let db=null,cos={},cur=null,job=0,off=null,busy=false;
 const pad=n=>String(n).padStart(2,'0');
@@ -157,5 +161,13 @@ $('imp').onclick=async()=>{$('imp').disabled=true;try{for(const [name,h] of Obje
 db.collection('companies').onSnapshot(s=>{cos={};s.docs.forEach(d=>cos[d.id]=d.data());$('state').textContent='';$('imp').hidden=!Object.keys(old).length;list();if(cur&&!$('one').hidden)show()},fail);
 report()})();
 </script>
+<div id="installBar" hidden style="position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#06677f;color:#fff;border-radius:16px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center"><img src="icon-192.png" style="width:48px;height:48px;border-radius:12px;margin:0"><div style="flex:1;line-height:1.4"><b>Sub Soil Water</b><br><small>ایپ موبائل پر انسٹال کریں</small></div><button id="installBtn" style="width:auto;margin:0;background:#fff;color:#06677f;padding:.6rem 1rem">انسٹال کریں</button><button id="installClose" style="width:auto;margin:0;background:transparent;color:#fff;padding:.4rem">✕</button></div>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+let deferredPrompt=null;const bar=document.getElementById('installBar');const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(!isStandalone)bar.hidden=false});
+setTimeout(()=>{if(!isStandalone&&!sessionStorage.getItem('installClosed'))bar.hidden=false},1200);
+document.getElementById('installClose').onclick=()=>{bar.hidden=true;sessionStorage.setItem('installClosed','1')};
+document.getElementById('installBtn').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();const r=await deferredPrompt.userChoice;deferredPrompt=null;if(r.outcome==='accepted')bar.hidden=true}else alert('Chrome ke upar 3 dots par click karen, phir Install app select karen.')};
+window.addEventListener('appinstalled',()=>bar.hidden=true);</script>
 </body>
 </html>

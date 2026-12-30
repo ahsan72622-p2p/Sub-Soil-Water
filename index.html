@@ -97,12 +97,16 @@ try{const r=await fetch('https://firestore.googleapis.com/v1/projects/sub-soil-w
 if(!r.ok)throw new Error(r.status);['add','person','phone','addr','meter'].forEach(k=>g(k).value='');m.textContent=n+': رجسٹر ہو گئی ✓'}catch(e){m.textContent='رجسٹر نہیں ہو سکی: '+e.message+' — انٹرنیٹ چیک کریں'}};
 setTimeout(()=>{const st=document.getElementById('state');if(st&&st.textContent.includes('لوڈ'))st.textContent='ریکارڈ لوڈ نہیں ہو رہا۔ انٹرنیٹ چیک کر کے ایپ دوبارہ کھولیں۔'},10000);
 </script>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, doc, onSnapshot, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const firebaseConfig={apiKey:"AIzaSyCgTu3fTKOTKBGEElUzBKnzdJCk6N87I8g",authDomain:"sub-soil-water-a3e95.firebaseapp.com",projectId:"sub-soil-water-a3e95",storageBucket:"sub-soil-water-a3e95.firebasestorage.app",messagingSenderId:"799427374446",appId:"1:799427374446:web:2ceca55a0de2707c97657f",measurementId:"G-E2XWHLP7LK"};
-const fdb=getFirestore(initializeApp(firebaseConfig));
-const fireDb={collection:path=>({onSnapshot:(cb,err)=>onSnapshot(collection(fdb,path),snap=>cb({docs:snap.docs.map(d=>({id:d.id,data:()=>d.data()}))}),[STRIPPED] x=await getDoc(doc(fdb,path));return{exists:x.exists(),data:()=>x.data()}},[STRIPPED]
+<script>
+const BASE='https://firestore.googleapis.com/v1/projects/sub-soil-water-a3e95/databases/(default)/documents/';
+const dec=v=>{if(!v)return null;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return +v.integerValue;if('doubleValue' in v)return v.doubleValue;if('booleanValue' in v)return v.booleanValue;if('nullValue' in v)return null;if('mapValue' in v){const o={};for(const k in v.mapValue.fields||{})o[k]=dec(v.mapValue.fields[k]);return o}return null};
+const enc=v=>v==null?{nullValue:null}:typeof v==='number'?{doubleValue:v}:typeof v==='boolean'?{booleanValue:v}:typeof v==='object'?{mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,enc(x)]))}}:{stringValue:String(v)};
+const fields=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,enc(v)]));
+const unfields=f=>Object.fromEntries(Object.entries(f||{}).map(([k,v])=>[k,dec(v)]));
+const fireDb={collection:path=>({onSnapshot:(cb,err)=>{let stop=false;const load=async()=>{try{const r=await fetch(BASE+path+'?pageSize=300');if(!r.ok)throw Object.assign(new Error(r.status),{code:r.status});const j=await r.json();if(!stop)cb({docs:(j.documents||[]).map(d=>({id:d.name.split('/').pop(),data:()=>unfields(d.fields)}))})}catch(e){if(!stop&&err)err(e)}};load();const t=setInterval(load,4000);return()=>{stop=true;clearInterval(t)}}}),
+doc:path=>({get:async()=>{const r=await fetch(BASE+path);if(r.status===404)return{exists:false,data:()=>undefined};if(!r.ok)throw Object.assign(new Error(r.status),{code:r.status});const j=await r.json();return{exists:true,data:()=>unfields(j.fields)}},
+set:async o=>{const r=await fetch(BASE+path,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fields(o)})});if(!r.ok)throw Object.assign(new Error(r.status),{code:r.status})},
+delete:async()=>{const r=await fetch(BASE+path,{method:'DELETE'});if(!r.ok)throw Object.assign(new Error(r.status),{code:r.status})}})};
 const $=i=>document.getElementById(i);
 let db=null,cos={},cur=null,job=0,off=null,busy=false;
 const pad=n=>String(n).padStart(2,'0');

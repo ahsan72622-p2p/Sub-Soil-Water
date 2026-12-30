@@ -82,7 +82,9 @@ async function read(f){const fd=new FormData();fd.append('file',f);fd.append('ap
 const r=await fetch('https://api.ocr.space/parse/image',{method:'POST',body:fd});const j=await r.json();
 const t=(j.ParsedResults&&j.ParsedResults[0]&&j.ParsedResults[0].ParsedText)||'';
 if(!t)throw new Error(j.ErrorMessage||'pic nahi parhi gayi');
-const cm=t.match(/[A-Za-z]\s?[0-9]{1,3}\b/),code=cm?cm[0].replace(/\s/g,'').toUpperCase():'';
+const nt=t.toUpperCase().replace(/[^A-Z0-9]/g,'');
+let code='';for(const k in cos){const mc=norm(cos[k].meter);if(mc&&nt.includes(mc)){code=mc;break}}
+const cm=null;
 const nums=(t.replace(cm?cm[0]:'','').match(/[0-9][0-9 .,\-]*[0-9]|[0-9]/g)||[]).map(x=>x.replace(/[^0-9]/g,'')).filter(x=>x.length>=4).sort((a,b)=>b.length-a.length);
 return{code,drum:nums[0]||'',mult:1,sure:false}}
 const note=t=>{say(t);$('msg2').textContent=t};

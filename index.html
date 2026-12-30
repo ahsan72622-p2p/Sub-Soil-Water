@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="ur" dir="rtl">
+<html lang="ur" dir="rtl" translate="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sub Soil Water میٹر ریڈنگ</title>
 <link rel="manifest" href="manifest.json">
+<meta name="google" content="notranslate">
 <meta name="theme-color" content="#06677f">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -161,11 +162,11 @@ $('imp').onclick=async()=>{$('imp').disabled=true;try{for(const [name,h] of Obje
 db.collection('companies').onSnapshot(s=>{cos={};s.docs.forEach(d=>cos[d.id]=d.data());$('state').textContent='';$('imp').hidden=!Object.keys(old).length;list();if(cur&&!$('one').hidden)show()},fail);
 report()})();
 </script>
+<style>#installBar[hidden]{display:none!important}</style>
 <div id="installBar" hidden style="position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#06677f;color:#fff;border-radius:16px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center"><img src="icon-192.png" style="width:48px;height:48px;border-radius:12px;margin:0"><div style="flex:1;line-height:1.4"><b>Sub Soil Water</b><br><small>ایپ موبائل پر انسٹال کریں</small></div><button id="installBtn" style="width:auto;margin:0;background:#fff;color:#06677f;padding:.6rem 1rem">انسٹال کریں</button><button id="installClose" style="width:auto;margin:0;background:transparent;color:#fff;padding:.4rem">✕</button></div>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 let deferredPrompt=null;const bar=document.getElementById('installBar');const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(!isStandalone)bar.hidden=false});
-setTimeout(()=>{if(!isStandalone&&!sessionStorage.getItem('installClosed'))bar.hidden=false},1200);
 document.getElementById('installClose').onclick=()=>{bar.hidden=true;sessionStorage.setItem('installClosed','1')};
 document.getElementById('installBtn').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();const r=await deferredPrompt.userChoice;deferredPrompt=null;if(r.outcome==='accepted')bar.hidden=true}else alert('Chrome ke upar 3 dots par click karen, phir Install app select karen.')};
 window.addEventListener('appinstalled',()=>bar.hidden=true);</script>

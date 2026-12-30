@@ -66,7 +66,7 @@ th{background:var(--acc);color:var(--on)}
 <h1 id="name"></h1>
 <p id="info"></p>
 <label for="photo">میٹر کی تصویر</label>
-<input id="photo" type="file" accept="image/*">
+<input id="photo" type="file" accept="image/*" capture="environment">
 <img id="pv" alt="" hidden>
 <p id="msg" role="status"></p>
 <p>پرانی ریڈنگ: <b id="old" dir="ltr"></b></p>
@@ -154,7 +154,17 @@ $('find').oninput=list;
 $('new').oninput=$('first').oninput=$('mult').onchange=units;
 $('day').value=today();$('day').onchange=report;
 $('back').onclick=()=>tab('home');
-$('photo').onchange=()=>{const f=$('photo').files[0];if(!f)return;$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;$('msg').textContent='تصویر دیکھ کر نئی ریڈنگ خود لکھیں۔'};
+$('photo').onchange=async()=>{const f=$('photo').files[0];if(!f)return;$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;$('msg').textContent='تصویر سے ریڈنگ پڑھی جا رہی ہے… تھوڑا انتظار کریں';
+const fd=new FormData();fd.append('file',f);fd.append('apikey','helloworld');fd.append('OCREngine','2');fd.append('scale','true');
+const r=await fetch('https://api.ocr.space/parse/image',{method:'POST',body:fd});const j=await r.json();
+const data={text:(j.ParsedResults&&j.ParsedResults[0]&&j.ParsedResults[0].ParsedText)||''};
+if(!data.text)throw new Error(j.ErrorMessage||'no text');
+const nums=(data.text.match(/[0-9][0-9 .,\-]*[0-9]|[0-9]/g)||[]).map(x=>x.replace(/[^0-9]/g,'')).filter(x=>x.length>=3);
+const old=saved(),ol=old==null?6:String(old).length;
+nums.sort((a,b)=>{const sc=x=>Math.abs(x.length-ol)*10+(old!=null&&+x<old?50:0)+(old!=null&&+x-old>100000?20:0);return sc(a)-sc(b)});
+if(nums.length){$('new').value=nums[0];units();$('msg').textContent='ریڈنگ خود لکھ دی ہے: '+nums[0]+' — تصویر سے ملا کر چیک کر لیں ✓'}
+else $('msg').textContent='تصویر سے نمبر نہیں پڑھا گیا۔ قریب سے صاف تصویر لیں یا ریڈنگ خود لکھیں۔'}
+catch(e){$('msg').textContent='ریڈنگ نہیں پڑھی جا سکی ('+(e.message||e)+') — خود لکھیں۔'}};
 $('save').onclick=async()=>{const v=$('new').value,u=units(),id=cur,c=cos[id];
 if(busy||!db||!c)return;if(!/^\d+$/.test(v)||u<0){$('msg').textContent='درست ریڈنگ لکھیں۔';return}
 busy=true;job++;const m=+$('mult').value,day=today(),ref=db.doc('days/'+day+'/r/'+id);

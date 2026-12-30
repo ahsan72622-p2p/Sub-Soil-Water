@@ -18,9 +18,9 @@ img{max-width:100%}#total{font-size:1.3rem;font-weight:700;color:var(--acc)}
 <section id="auth" hidden><input id="uname" placeholder="Username (نیا اکاؤنٹ)"><input id="email" type="email" placeholder="Email" dir="ltr"><input id="pass" type="password" placeholder="Password (کم از کم 6)" dir="ltr">
 <button id="login">لاگ ان</button><button id="signup">نیا اکاؤنٹ بنائیں</button><button id="reset">پاس ورڈ بھول گئے؟</button></section>
 <section id="app" hidden><nav><button data-t="read">ریڈنگ</button><button data-t="rep">رپورٹ</button><button data-t="reg">کمپنی رجسٹر</button><button data-t="users" id="ut" hidden>صارفین</button></nav>
-<div id="read"><label>میٹر کی تصویر لگائیں — کمپنی خود پہچانی جائے گی<input id="quick" type="file" accept="image/*"></label><input id="find" placeholder="کمپنی تلاش کریں"><div id="list"></div></div>
+<div id="read"><p>میٹر کی تصویر لگائیں — کمپنی خود پہچانی جائے گی</p><div style="display:flex;gap:8px"><button type="button" onclick="document.getElementById('quick').click()">📷 کیمرہ</button><button type="button" onclick="document.getElementById('quickG').click()">🖼️ گیلری</button></div><input id="quick" type="file" accept="image/*" capture="environment" hidden><input id="quickG" type="file" accept="image/*" hidden><input id="find" placeholder="کمپنی تلاش کریں"><div id="list"></div></div>
 <div id="one" hidden><h2 id="name"></h2><p id="info"></p>
-<input id="photo" type="file" accept="image/*" capture="environment"><img id="pv" alt="" hidden>
+<div style="display:flex;gap:8px"><button type="button" onclick="document.getElementById('photo').click()">📷 کیمرہ</button><button type="button" onclick="document.getElementById('photoG').click()">🖼️ گیلری</button></div><input id="photo" type="file" accept="image/*" capture="environment" hidden><input id="photoG" type="file" accept="image/*" hidden><img id="pv" alt="" hidden>
 <label>پرانی ریڈنگ<input id="old" type="number" dir="ltr"></label><label>نئی ریڈنگ<input id="new" type="number" dir="ltr"></label>
 <select id="mult"><option value="1">سادہ میٹر</option><option value="10">×10 میٹر</option><option value="100">×100 میٹر</option></select>
 <p>ٹوٹل یونٹ: <b id="units">—</b></p><p id="msg2" role="status"></p><button id="save">محفوظ کریں</button>
@@ -87,7 +87,7 @@ const nt=t.toUpperCase().replace(/[^A-Z0-9]/g,'');
 let code='';for(const k in cos){const mc=norm(cos[k].meter);if(mc&&nt.includes(mc)){code=mc;break}}
 const cm=null;
 const comp=Object.values(cos).find(c=>norm(c.meter)===code),ol=comp&&comp.n!=null?String(comp.n).length:6;
-const nums=(t.match(/[0-9][0-9\s.,\-]*[0-9]|[0-9]/g)||[]).map(x=>x.replace(/[^0-9]/g,'')).filter(x=>x.length>=4).sort((a,b)=>Math.abs(a.length-ol)-Math.abs(b.length-ol)||b.length-a.length);
+const nums=t.split(/\n/).filter(l=>!/x\s*0|pr/i.test(l)).flatMap(l=>(l.match(/[0-9][0-9 .,\-]*[0-9]|[0-9]/g)||[]).map(x=>x.replace(/[^0-9]/g,''))).filter(x=>x.length>=4&&x.length<=8).sort((a,b)=>Math.abs(a.length-ol)-Math.abs(b.length-ol)||b.length-a.length);
 const lt=t.toLowerCase().replace(/×/g,'x');
 const mult=/x\s*100/.test(lt)?100:/x\s*10(?![0-9.])/.test(lt)?10:1;
 return{code,drum:nums[0]||'',mult,sure:false}}
@@ -101,9 +101,9 @@ $('pv').src=URL.createObjectURL(f);$('pv').hidden=false;
 const d=String(r.drum||'').replace(/\D/g,'');if(!d){note('ریڈنگ نہیں پڑھی گئی، خود لکھیں');return}
 $('new').value=+d;if([10,100].includes(+r.mult))$('mult').value=+r.mult;const u=units();
 if(r.sure===true&&u!==null&&u>=0){busy=false;await save();note(cos[id].name+': '+d+'، یونٹ '+u+' محفوظ ✓ (غلط ہو تو کمپنی کھول کر درست کریں)')}else note('ریڈنگ چیک کر کے محفوظ کریں')}
-catch(e){note('تصویر نہیں پڑھی جا سکی: '+(e.code||e.message))}finally{busy=false;$('quick').value=''}}
-$('quick').onchange=()=>photo($('quick').files[0]);
-$('photo').onchange=()=>photo($('photo').files[0],cur);
+catch(e){note('تصویر نہیں پڑھی جا سکی: '+(e.code||e.message))}finally{busy=false;$('quick').value='';$('quickG').value=''}}
+$('quick').onchange=()=>photo($('quick').files[0]);$('quickG').onchange=()=>photo($('quickG').files[0]);
+$('photo').onchange=()=>photo($('photo').files[0],cur);$('photoG').onchange=()=>photo($('photoG').files[0],cur);
 async function save(){const n=$('new').value,u=units(),c=cos[cur],day=ymd(new Date());
 if(!/^\d+$/.test(n)||u<0)return say('درست ریڈنگ لکھیں');
 const o=$('old').value===''?null:+$('old').value,m=+$('mult').value,b=writeBatch(db);

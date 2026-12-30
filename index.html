@@ -13,7 +13,8 @@ nav{display:flex;gap:8px}nav button{background:var(--card);color:var(--ink);bord
 [hidden]{display:none!important}
 table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{border:1px solid var(--line);padding:.4rem .2rem;text-align:center;overflow-wrap:anywhere}th{background:var(--acc);color:var(--on)}
 img{max-width:100%}#total{font-size:1.3rem;font-weight:700;color:var(--acc)}
-</style></head><body><main><h1>Sub Soil Water — میٹر ریڈنگ</h1><p id="msg" role="status">لوڈ ہو رہا ہے…</p>
+</style></head><body><main><h1>Sub Soil Water — میٹر ریڈنگ</h1><button id="install" hidden>📲 ایپ انسٹال کریں</button><p id="ios" hidden>iPhone: Safari میں Share دبائیں، پھر Add to Home Screen۔</p>
+<p id="msg" role="status">لوڈ ہو رہا ہے…</p>
 <section id="auth" hidden><input id="uname" placeholder="Username (نیا اکاؤنٹ)"><input id="email" type="email" placeholder="Email" dir="ltr"><input id="pass" type="password" placeholder="Password (کم از کم 6)" dir="ltr">
 <button id="login">لاگ ان</button><button id="signup">نیا اکاؤنٹ بنائیں</button><button id="reset">پاس ورڈ بھول گئے؟</button></section>
 <section id="app" hidden><nav><button data-t="read">ریڈنگ</button><button data-t="rep">رپورٹ</button><button data-t="reg">کمپنی رجسٹر</button><button data-t="users" id="ut" hidden>صارفین</button></nav>
@@ -27,6 +28,14 @@ img{max-width:100%}#total{font-size:1.3rem;font-weight:700;color:var(--acc)}
 <div id="rep" hidden><input id="day" type="date"><p id="total"></p><table dir="ltr" id="rows"></table></div>
 <div id="reg" hidden><input id="cname" placeholder="کمپنی کا نام"><input id="person" placeholder="مالک کا نام"><input id="phone" placeholder="فون نمبر"><input id="addr" placeholder="پورا پتہ"><input id="meter" placeholder="میٹر کوڈ (جیسے M1) — میٹر پر بھی یہی لکھیں"><button id="addb">رجسٹر کریں</button></div>
 <div id="users" hidden></div><button id="logout">لاگ آؤٹ</button></section></main>
+<script>
+(()=>{const b=document.getElementById('install');let p=null;
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
+if(/iphone|ipad/i.test(navigator.userAgent))document.getElementById('ios').hidden=false;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();p=e;b.hidden=false});
+b.onclick=async()=>{if(!p)return;p.prompt();await p.userChoice;p=null;b.hidden=true};
+addEventListener('appinstalled',()=>b.hidden=true)})();
+</script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";

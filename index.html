@@ -88,6 +88,10 @@ th{background:var(--acc);color:var(--on)}
 <button id="back">واپس فہرست</button>
 </section>
 </main>
+<script id="tabFix">
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.getElementById('one').hidden=true;['home','rep','reg'].forEach(i=>document.getElementById(i).hidden=i!==b.dataset.t);document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+setTimeout(()=>{const st=document.getElementById('state');if(st&&st.textContent.includes('لوڈ'))st.textContent='ریکارڈ لوڈ نہیں ہو رہا۔ انٹرنیٹ چیک کر کے ایپ دوبارہ کھولیں۔'},10000);
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, doc, onSnapshot, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -106,9 +110,9 @@ function list(){const q=$('find').value.trim().toLowerCase(),ids=Object.keys(cos
 $('count').textContent='کل کمپنیاں: '+ids.length;
 $('list').replaceChildren(...ids.filter(i=>cos[i].name.toLowerCase().includes(q)).sort((a,b)=>cos[a].name.localeCompare(cos[b].name)).map(i=>{const c=cos[i],l=el('li',''),b=el('button',c.name+(c.n!=null?' — '+c.n:'')+(c.date===today()?' ✓':''));b.onclick=()=>open_(i);l.append(b);return l}))}
 function report(){if(!db)return;if(off)off();const day=$('day').value||today();$('rows').replaceChildren();$('total').textContent='—';$('water').textContent='';
-off=db.collection('days/'+day+'/r').onSnapshot(s=>{const rs=s.docs.map(d=>d.data()),t=rs.reduce((a,r)=>a+(r.u||0),0);
+off=db.collection('days/'+day+'/r').onSnapshot(s=>{const rs=s.docs.map(d=>({id:d.id,...d.data()})),t=rs.reduce((a,r)=>a+(r.u||0),0);
 $('total').textContent=t;$('water').textContent=`پانی: ${t} m³ — ریڈنگ ہوئی: ${rs.length} کمپنیاں`;
-$('rows').replaceChildren(...rs.sort((a,b)=>(b.u||0)-(a.u||0)).map(r=>{const tr=el('tr','');tr.append(...[r.name,r.o==null?'—':r.o,r.n,r.u==null?'پہلی':r.m>1?r.u+' (×'+r.m+')':r.u].map(v=>el('td',v)));return tr}))},fail)}
+$('rows').replaceChildren(...rs.sort((a,b)=>(b.u||0)-(a.u||0)).map(r=>{const tr=el('tr','');tr.style.cursor='pointer';tr.title='تفصیل کھولیں';tr.onclick=()=>{if(cos[r.id])open_(r.id)};tr.append(...[r.name,r.o==null?'—':r.o,r.n,r.u==null?'پہلی':r.m>1?r.u+' (×'+r.m+')':r.u].map(v=>el('td',v)));return tr}))},fail)}
 function units(){const o=prev(),v=$('new').value;const u=o===null||v===''?null:(v-o)*$('mult').value;
 $('units').textContent=v!==''&&o===null?'پہلی ریڈنگ':u===null?'—':u<0?'غلطی: نئی ریڈنگ کم ہے':u;return u}
 const month=(id,d)=>db.doc('hist/'+id+'/m/'+d.slice(0,7));

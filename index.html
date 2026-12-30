@@ -90,6 +90,11 @@ th{background:var(--acc);color:var(--on)}
 </main>
 <script id="tabFix">
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.getElementById('one').hidden=true;['home','rep','reg'].forEach(i=>document.getElementById(i).hidden=i!==b.dataset.t);document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+document.getElementById('addb').onclick=async()=>{const g=i=>document.getElementById(i),n=g('add').value.trim(),m=g('rmsg');if(!n){m.textContent='کمپنی کا نام لکھیں۔';return}m.textContent='رجسٹر ہو رہی ہے…';
+const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8),F={name:{stringValue:n},n:{nullValue:null},date:{nullValue:null}};
+for(const k of ['person','phone','addr','meter']){const v=g(k).value.trim();if(v)F[k]={stringValue:v}}
+try{const r=await fetch('https://firestore.googleapis.com/v1/projects/sub-soil-water-a3e95/databases/(default)/documents/companies?documentId='+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:F})});
+if(!r.ok)throw new Error(r.status);['add','person','phone','addr','meter'].forEach(k=>g(k).value='');m.textContent=n+': رجسٹر ہو گئی ✓'}catch(e){m.textContent='رجسٹر نہیں ہو سکی: '+e.message+' — انٹرنیٹ چیک کریں'}};
 setTimeout(()=>{const st=document.getElementById('state');if(st&&st.textContent.includes('لوڈ'))st.textContent='ریکارڈ لوڈ نہیں ہو رہا۔ انٹرنیٹ چیک کر کے ایپ دوبارہ کھولیں۔'},10000);
 </script>
 <script type="module">
@@ -135,7 +140,7 @@ function show(){const o=saved();$('old').textContent=o===null?'—':o;$('first')
 function open_(i){cur=i;job++;$('name').textContent=cos[i].name;$('msg').textContent='';$('new').value='';$('first').value='';$('mult').value=cos[i].m||1;$('photo').value='';$('pv').hidden=true;$('hist').replaceChildren();$('sum').textContent='';$('from').value=$('to').value='';hjob++;['home','rep','reg'].forEach(k=>$(k).hidden=true);$('one').hidden=false;
 const c=cos[i];$('info').replaceChildren(el('span',[c.person,c.addr,c.meter&&'میٹر: '+c.meter].filter(Boolean).join(' — ')+' '));if(c.phone){const l=el('a',c.phone);l.href='tel:'+c.phone.replace(/[^0-9+]/g,'');l.dir='ltr';$('info').append(l)}show();scrollTo(0,0)}
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-$('addb').onclick=async()=>{const n=$('add').value.trim();if(!db||!n){$('rmsg').textContent='کمپنی کا نام لکھیں۔';return}
+if(false)$('addb').onclick=async()=>{const n=$('add').value.trim();if(!db||!n){$('rmsg').textContent='کمپنی کا نام لکھیں۔';return}
 const id=Object.keys(cos).find(i=>cos[i].name===n)||newId(),x={...(cos[id]||{name:n,n:null,date:null})};
 for(const k of ['person','phone','addr','meter']){const v=$(k).value.trim();if(v)x[k]=v}
 try{await db.doc('companies/'+id).set(x);['add','person','phone','addr','meter'].forEach(k=>$(k).value='');$('rmsg').textContent=n+': رجسٹر ہو گئی ✓'}catch(e){$('rmsg').textContent='رجسٹر نہیں ہو سکی: '+((e&&e.code)||'error')}};

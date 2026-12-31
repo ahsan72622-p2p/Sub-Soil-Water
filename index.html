@@ -14,7 +14,7 @@ nav{display:flex;gap:8px}nav button{background:var(--card);color:var(--ink);bord
 table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{border:1px solid var(--line);padding:.4rem .2rem;text-align:center;overflow-wrap:anywhere}th{background:var(--acc);color:var(--on)}
 img{max-width:100%}#total{font-size:1.3rem;font-weight:700;color:var(--acc)}
 </style></head><body><main><h1>Sub Soil Water — میٹر ریڈنگ</h1><button id="install" hidden>📲 ایپ انسٹال کریں</button><p id="ios" hidden>iPhone: Safari میں Share دبائیں، پھر Add to Home Screen۔</p>
-<p style="font-size:.8rem">ورژن 7</p><p id="msg" role="status">لوڈ ہو رہا ہے…</p>
+<p style="font-size:.8rem">ورژن 8</p><p id="msg" role="status">لوڈ ہو رہا ہے…</p>
 <section id="auth" hidden><input id="uname" placeholder="Username (نیا اکاؤنٹ)"><input id="email" type="email" placeholder="Email" dir="ltr"><input id="pass" type="password" placeholder="Password (کم از کم 6)" dir="ltr">
 <button id="login">لاگ ان</button><button id="signup">نیا اکاؤنٹ بنائیں</button><button id="reset">پاس ورڈ بھول گئے؟</button></section>
 <section id="app" hidden><nav><button data-t="read">ریڈنگ</button><button data-t="rep">رپورٹ</button><button data-t="reg">کمپنی رجسٹر</button><button data-t="users" id="ut" hidden>صارفین</button></nav>
@@ -126,12 +126,22 @@ $('save').disabled=true;try{await b.commit();$('day').value=day;report();tab('re
 $('save').onclick=save;
 let rows=[];
 const day=()=>$('day').value,sum=()=>rows.reduce((a,x)=>a+(x.u||0),0);
-const csv=()=>new File(['\ufeff'+[['کمپنی','پرانی ریڈنگ','موجودہ ریڈنگ','ٹوٹل یونٹ'],...rows.map(x=>[x.name,x.o??'',x.n,x.u??'']),['کل','','',sum()]].map(r=>r.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n')],`water-${day()}.csv`,{type:'text/csv'});
+function picture(){const W=1080,R=90,H=330+R*rows.length+120,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textAlign='center';x.textBaseline='middle';x.direction='rtl';
+const t=(v,cx,cy,size,color,max)=>{x.font=`bold ${size}px system-ui,sans-serif`;x.fillStyle=color;x.fillText(String(v),cx,cy,max)};
+t('Sub Soil Water — میٹر ریڈنگ',W/2,60,48,'#06677f',W-60);x.fillStyle='#06677f';x.fillRect(30,110,W-60,10);
+t('تاریخ: '+day().split('-').reverse().join('/'),W/2,170,34,'#12252e',W-60);
+const wid=[390,220,220,190],y0=220;
+const row=(cells,y,head)=>{let l=30;cells.forEach((v,i)=>{if(head){x.fillStyle='#06677f';x.fillRect(l,y,wid[i],R)}x.strokeStyle='#cfdbe0';x.lineWidth=2;x.strokeRect(l,y,wid[i],R);t(v,l+wid[i]/2,y+R/2,32,head?'#fff':'#12252e',wid[i]-16);l+=wid[i]})};
+row(['کمپنی','پرانی ریڈنگ','موجودہ ریڈنگ','ٹوٹل یونٹ'],y0,true);
+rows.forEach((r,i)=>row([r.name,r.o??'—',r.n,r.u??'—'],y0+R*(i+1)));
+t(`ٹوٹل یونٹ: ${sum()} — ریڈنگ: ${rows.length} کمپنیاں`,W/2,y0+R*(rows.length+1)+70,42,'#06677f',W-60);
+const bin=atob(c.toDataURL('image/png').split(',')[1]);return new File([Uint8Array.from(bin,ch=>ch.charCodeAt(0))],`water-${day()}.png`,{type:'image/png'})}
 const text=()=>`Sub Soil Water — ${day()}\n`+rows.map(x=>`${x.name}: ${x.o??'—'} → ${x.n} = ${x.u??'—'}`).join('\n')+`\nٹوٹل یونٹ: ${sum()}`;
-$('share').onclick=async()=>{if(!rows.length)return say('اس تاریخ کا کوئی ریکارڈ نہیں');const f=csv();
-try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:text()});else location.href='https://wa.me/?text='+encodeURIComponent(text())}
+$('share').onclick=async()=>{if(!rows.length)return say('اس تاریخ کا کوئی ریکارڈ نہیں');const f=picture();
+try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else location.href='https://wa.me/?text='+encodeURIComponent(text())}
 catch(e){if(e.name!=='AbortError')location.href='https://wa.me/?text='+encodeURIComponent(text())}};
-$('dl').onclick=()=>{if(!rows.length)return say('اس تاریخ کا کوئی ریکارڈ نہیں');const a=el('a'),f=csv();a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();say('فائل Downloads میں محفوظ ہو گئی')};
+$('dl').onclick=()=>{if(!rows.length)return say('اس تاریخ کا کوئی ریکارڈ نہیں');const a=el('a'),f=picture();a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();say('فائل Downloads میں محفوظ ہو گئی')};
 function report(){rows=[];if(repOff)repOff();repOff=onSnapshot(query(collection(db,'readings'),where('date','==',$('day').value)),s=>{const r=s.docs.map(d=>d.data());rows=r;$('total').textContent=`ٹوٹل یونٹ: ${r.reduce((a,x)=>a+(x.u||0),0)} — ریڈنگ: ${r.length} کمپنیاں`;table('rows',r.map(x=>[x.name,x.o,x.n,x.u]))},fail)}
 $('day').onchange=report;
 $('hbtn').onclick=async()=>{const d=new Date();d.setMonth(d.getMonth()-$('months').value);const from=ymd(d),id=cur;

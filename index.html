@@ -18,9 +18,9 @@ img{max-width:100%}#total{font-size:1.3rem;font-weight:700;color:var(--acc)}
 <section id="auth" hidden><input id="uname" placeholder="Username (نیا اکاؤنٹ)"><input id="email" type="email" placeholder="Email" dir="ltr"><input id="pass" type="password" placeholder="Password (کم از کم 6)" dir="ltr">
 <button id="login">لاگ ان</button><button id="signup">نیا اکاؤنٹ بنائیں</button><button id="reset">پاس ورڈ بھول گئے؟</button></section>
 <section id="app" hidden><nav><button data-t="read">ریڈنگ</button><button data-t="rep">رپورٹ</button><button data-t="reg">کمپنی رجسٹر</button><button data-t="users" id="ut" hidden>صارفین</button></nav>
-<div id="read"><p>میٹر کی تصویر لگائیں — کمپنی خود پہچانی جائے گی</p><div style="display:flex;gap:8px"><button type="button" onclick="document.getElementById('quick').click()">📷 کیمرہ</button><button type="button" onclick="document.getElementById('quickG').click()">🖼️ گیلری</button></div><input id="quick" type="file" accept="image/*" capture="environment" hidden><input id="quickG" type="file" accept="image/*" hidden><input id="find" placeholder="کمپنی تلاش کریں"><div id="list"></div></div>
+<div id="read"><label>میٹر کی تصویر لگائیں — ایک یا کئی تصویریں، کمپنی خود پہچانی جائے گی<input id="quick" type="file" accept="image/*" multiple></label><div id="results"></div><input id="find" placeholder="کمپنی تلاش کریں"><div id="list"></div></div>
 <div id="one" hidden><h2 id="name"></h2><p id="info"></p>
-<div style="display:flex;gap:8px"><button type="button" onclick="document.getElementById('photo').click()">📷 کیمرہ</button><button type="button" onclick="document.getElementById('photoG').click()">🖼️ گیلری</button></div><input id="photo" type="file" accept="image/*" capture="environment" hidden><input id="photoG" type="file" accept="image/*" hidden><img id="pv" alt="" hidden>
+<input id="photo" type="file" accept="image/*" capture="environment"><img id="pv" alt="" hidden>
 <label>پرانی ریڈنگ<input id="old" type="number" dir="ltr"></label><label>نئی ریڈنگ<input id="new" type="number" dir="ltr"></label>
 <select id="mult"><option value="1">سادہ میٹر</option><option value="10">×10 میٹر</option><option value="100">×100 میٹر</option></select>
 <p>ٹوٹل یونٹ: <b id="units">—</b></p><p id="msg2" role="status"></p><button id="save">محفوظ کریں</button>
@@ -45,7 +45,7 @@ import {getAI,getGenerativeModel,GoogleAIBackend} from "https://www.gstatic.com/
 const SITEKEY="",MODEL="gemini-3.8-flash";
 const app=initializeApp({apiKey:"AIzaSyCgTu3fTKOTKBGEElUzBKnzdJCk6N87I8g",authDomain:"sub-soil-water-a3e95.firebaseapp.com",projectId:"sub-soil-water-a3e95",storageBucket:"sub-soil-water-a3e95.firebasestorage.app",messagingSenderId:"799427374446",appId:"1:799427374446:web:2ceca55a0de2707c97657f"});
 if(SITEKEY)initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(SITEKEY),isTokenAutoRefreshEnabled:true});
-const model=getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:MODEL,generationConfig:{responseMimeType:"application/json"}});
+const model=getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:MODEL,generationConfig:{responseMimeType:"application/json",temperature:0}});
 const auth=getAuth(app),db=getFirestore(app),$=i=>document.getElementById(i);
 let signing=false,me=null,cos={},cur=null,subs=[],repOff=null;
 const say=t=>$('msg').textContent=t,fail=e=>say('مسئلہ: '+(e.code||e.message));
@@ -56,20 +56,20 @@ function tab(t){document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute(
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{say('');tab(b.dataset.t)});
 const cred=()=>[auth,$('email').value.trim(),$('pass').value];
 $('login').onclick=()=>signInWithEmailAndPassword(...cred()).catch(fail);
-$('signup').onclick=async()=>{const u=$('uname').value.trim();if(!u)return say('Username لکھیں');try{signing=true;const c=await createUserWithEmailAndPassword(...cred());await setDoc(doc(db,'users',c.user.uid),{username:u,email:c.user.email,role:'reader'});location.reload()}catch(e){signing=false;fail(e)}};
+$('signup').onclick=async()=>{const u=$('uname').value.trim();if(!u)return say('Username لکھیں');try{signing=true;const c=await createUserWithEmailAndPassword(...cred());await setDoc(doc(db,'users',c.user.uid),{username:u,email:c.user.email,role:'pending'});location.reload()}catch(e){signing=false;fail(e)}};
 $('reset').onclick=()=>sendPasswordResetEmail(auth,$('email').value.trim()).then(()=>say('Email چیک کریں')).catch(fail);
 $('logout').onclick=()=>signOut(auth).then(()=>location.reload());
 onAuthStateChanged(auth,async user=>{$('auth').hidden=!!user;say('');if(!user||signing)return;
 try{const ref=doc(db,'users',user.uid),s=await getDoc(ref);
-if(!s.exists()){await setDoc(ref,{username:user.email.split('@')[0],email:user.email,role:'reader'})}
-me={uid:user.uid,...(await getDoc(ref)).data()};if(me.role==='pending'){await updateDoc(ref,{role:'reader'});me.role='reader'}$('app').hidden=false;
+if(!s.exists()){await setDoc(ref,{username:user.email.split('@')[0],email:user.email,role:'pending'})}
+me={uid:user.uid,...(await getDoc(ref)).data()};$('app').hidden=false;
 if(me.role!=='owner'&&me.role!=='reader'){document.querySelector('nav').hidden=true;tab('');return say('اکاؤنٹ بن گیا۔ Owner کی منظوری کا انتظار کریں۔')}
 tab('read');start()}catch(e){fail(e)}});
 function start(){
 subs.push(onSnapshot(collection(db,'companies'),s=>{cos={};s.forEach(d=>cos[d.id]=d.data());list()},fail));
 $('day').value=ymd(new Date());report();
 if(me.role==='owner'){$('ut').hidden=false;subs.push(onSnapshot(collection(db,'users'),s=>{$('users').replaceChildren(...s.docs.filter(d=>d.data().role!=='owner').map(d=>{const u=d.data(),on=u.role==='reader',b=el('button',`${u.username} (${u.email}) — ${on?'بند کریں':'منظور کریں'}`);b.onclick=()=>updateDoc(d.ref,{role:on?'pending':'reader'}).catch(fail);return b}))},fail))}}
-function list(){const q=$('find').value.toLowerCase();$('list').replaceChildren(...Object.entries(cos).filter(([,c])=>String(c.name||'').toLowerCase().includes(q)).sort((a,b)=>String(a[1].name||'').localeCompare(String(b[1].name||''))).map(([id,c])=>{const b=el('button',(c.name||'بے نام کمپنی')+(c.n!=null?' — '+c.n:'')+(c.date===ymd(new Date())?' ✓':''));b.onclick=()=>open_(id).catch(fail);return b}))}
+function list(){const q=$('find').value.toLowerCase();$('list').replaceChildren(...Object.entries(cos).filter(([,c])=>c.name.toLowerCase().includes(q)).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>{const b=el('button',c.name+(c.n!=null?' — '+c.n:'')+(c.date===ymd(new Date())?' ✓':''));b.onclick=()=>open_(id).catch(fail);return b}))}
 $('find').oninput=list;
 async function open_(id){const c=cos[id],s=await getDoc(doc(db,'readings',ymd(new Date())+'_'+id));cur=id;
 const o=s.exists()?s.data().o:c.n;$('old').value=o??'';$('old').disabled=me.role!=='owner'&&o!=null;
@@ -78,32 +78,40 @@ $('new').value=$('photo').value='';$('pv').hidden=true;$('mult').value=c.m||1;$(
 function units(){const o=$('old').value,n=$('new').value,u=o===''||n===''?null:(n-o)*$('mult').value;$('units').textContent=u??'—';return u}
 $('old').oninput=$('new').oninput=$('mult').onchange=units;
 const norm=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-async function read(f){const fd=new FormData();fd.append('file',f);fd.append('apikey','helloworld');fd.append('OCREngine','2');fd.append('scale','true');
-const r=await fetch('https://api.ocr.space/parse/image',{method:'POST',body:fd});const j=await r.json();
-let t=(j.ParsedResults&&j.ParsedResults[0]&&j.ParsedResults[0].ParsedText)||'';
-if(!t){fd.set('OCREngine','1');const r2=await fetch('https://api.ocr.space/parse/image',{method:'POST',body:fd});const j2=await r2.json();t=(j2.ParsedResults&&j2.ParsedResults[0]&&j2.ParsedResults[0].ParsedText)||''}
-if(!t)throw new Error('pic nahi parhi gayi');
-const nt=t.toUpperCase().replace(/[^A-Z0-9]/g,'');
-let code='';for(const k in cos){const mc=norm(cos[k].meter);if(mc&&nt.includes(mc)){code=mc;break}}
-const cm=null;
-const comp=Object.values(cos).find(c=>norm(c.meter)===code),ol=comp&&comp.n!=null?String(comp.n).length:6;
-const nums=t.split(/\n/).filter(l=>!/x\s*0|pr/i.test(l)).flatMap(l=>(l.match(/[0-9][0-9 .,\-]*[0-9]|[0-9]/g)||[]).map(x=>x.replace(/[^0-9]/g,''))).filter(x=>x.length>=4&&x.length<=8).sort((a,b)=>Math.abs(a.length-ol)-Math.abs(b.length-ol)||b.length-a.length);
-const lt=t.toLowerCase().replace(/×/g,'x');
-const mult=/x\s*100/.test(lt)?100:/x\s*10(?![0-9.])/.test(lt)?10:1;
-return{code,drum:nums[0]||'',mult,sure:false}}
+async function read(f){const url=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,2048/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.9))};i.onerror=no;i.src=URL.createObjectURL(f)});
+const r=await model.generateContent([`Read this water meter photo carefully.
+1) code: the meter code written or typed on the dial face, like M1 or M2 (letter plus number). Empty if none.
+2) boxes: the main number drum is ONE row of separate digit boxes. Return one digit per box, left to right when upright, as an array such as ["1","4","4","3","2","4"]. Never add digits from the small round pointer dials, the model number (PR7P-10) or the multiplier label. A digit may be faint or half turned: look closely.
+3) mult: 10 or 100 only if "x10" or "x100" with m3 is printed by the drum, else 1.
+4) sure: true only if the code and every box are clearly readable.
+Return JSON {"code":"","boxes":[],"mult":1,"sure":false}.`,{inlineData:{data:url.split(',')[1],mimeType:'image/jpeg'}}]);
+const x=JSON.parse(r.response.text());x.drum=(Array.isArray(x.boxes)?x.boxes:[]).join('').replace(/\D/g,'');return x}
 const note=t=>{say(t);$('msg2').textContent=t};
 let busy=false;
-async function photo(f,id){if(!f||busy)return;busy=true;note('تصویر پڑھی جا رہی ہے…');
-try{const r=await read(f);if(!id){const hit=Object.keys(cos).filter(k=>norm(cos[k].meter)&&norm(cos[k].meter)===norm(r.code));
-if(hit.length!==1){note('میٹر کوڈ سے کمپنی نہیں ملی۔ فہرست سے چنیں۔');return}id=hit[0];await open_(id)}
-else if(r.code&&norm(r.code)!==norm(cos[id].meter)){note('خبردار: تصویر کا کوڈ '+r.code+' اس کمپنی کا نہیں');return}
-$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;
-const d=String(r.drum||'').replace(/\D/g,'');if(!d){note('ریڈنگ نہیں پڑھی گئی، خود لکھیں');return}
-$('new').value=+d;if([10,100].includes(+r.mult))$('mult').value=+r.mult;const u=units();
-if(r.sure===true&&u!==null&&u>=0){busy=false;await save();note(cos[id].name+': '+d+'، یونٹ '+u+' محفوظ ✓ (غلط ہو تو کمپنی کھول کر درست کریں)')}else note('ریڈنگ چیک کر کے محفوظ کریں')}
-catch(e){note('تصویر نہیں پڑھی جا سکی: '+(e.code||e.message))}finally{busy=false;$('quick').value='';$('quickG').value=''}}
-$('quick').onchange=()=>photo($('quick').files[0]);$('quickG').onchange=()=>photo($('quickG').files[0]);
-$('photo').onchange=()=>photo($('photo').files[0],cur);$('photoG').onchange=()=>photo($('photoG').files[0],cur);
+const match=code=>Object.keys(cos).filter(k=>norm(code)&&norm(cos[k].meter)===norm(code));
+const lengthOk=(d,o)=>d.length>=3&&d.length<=8&&(o==null||Math.abs(d.length-String(o).length)<=(/^9+/.test(String(o))?1:0));
+async function one(f){const r=await read(f),hit=match(r.code);
+if(hit.length!==1)return{t:`کوڈ "${r.code||'؟'}" سے کمپنی نہیں ملی`};
+const id=hit[0],c=cos[id],day=ymd(new Date()),t=await getDoc(doc(db,'readings',day+'_'+id)),o=t.exists()?t.data().o:c.n;
+const d=r.drum,m=[1,10,100].includes(+r.mult)?+r.mult:(c.m||1),head=`${c.name} (${c.meter}): ${d||'؟'}`;
+if(r.sure!==true||!lengthOk(d,o)||(o!=null&&(+d<o||m!==(c.m||1))))return{id,d,m,t:head+' — خود چیک کریں'};
+const u=o==null?null:(d-o)*m,b=writeBatch(db);
+b.set(doc(db,'readings',day+'_'+id),{cid:id,name:c.name,date:day,o:o??null,n:+d,m,u,by:me.username});
+b.update(doc(db,'companies',id),{n:+d,m,date:day});await b.commit();
+return{id,t:head+`، یونٹ ${u??'پہلی ریڈنگ'} — محفوظ ✓`}}
+async function check(f,x){await open_(x.id);$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;$('new').value=x.d;$('mult').value=x.m;units();$('msg2').textContent='تصویر سے ملا کر محفوظ کریں'}
+$('quick').onchange=async()=>{const files=[...$('quick').files];if(!files.length||busy)return;busy=true;$('quick').disabled=true;$('results').replaceChildren();
+for(const [i,f] of files.entries()){note(`تصویر ${i+1} / ${files.length} پڑھی جا رہی ہے…`);const line=el('p');
+try{const x=await one(f);line.textContent=`${i+1}. ${x.t}`;if(x.id&&x.d!==undefined){const b=el('button','کھول کر چیک کریں');b.onclick=()=>check(f,x).catch(fail);line.append(b)}}
+catch(e){line.textContent=`${i+1}. ${f.name}: نہیں پڑھی جا سکی (${e.code||e.message})`}
+$('results').append(line)}
+note('مکمل ہو گیا');busy=false;$('quick').disabled=false;$('quick').value=''};
+$('photo').onchange=async()=>{const f=$('photo').files[0],id=cur;if(!f||busy)return;busy=true;$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;$('new').value='';units();note('تصویر پڑھی جا رہی ہے…');
+try{const r=await read(f);if(id!==cur)return;
+if(r.code&&norm(r.code)!==norm(cos[id].meter)){note('خبردار: تصویر کا کوڈ '+r.code+' اس کمپنی کا نہیں');return}
+const o=$('old').value===''?null:+$('old').value;if(!lengthOk(r.drum,o)){note('ریڈنگ صاف نہیں پڑھی گئی، خود لکھیں');return}
+$('new').value=r.drum;if([1,10,100].includes(+r.mult))$('mult').value=+r.mult;units();note('ریڈنگ چیک کر کے محفوظ کریں')}
+catch(e){note('تصویر نہیں پڑھی جا سکی: '+(e.code||e.message))}finally{busy=false;$('photo').value=''}};
 async function save(){const n=$('new').value,u=units(),c=cos[cur],day=ymd(new Date());
 if(!/^\d+$/.test(n)||u<0)return say('درست ریڈنگ لکھیں');
 const o=$('old').value===''?null:+$('old').value,m=+$('mult').value,b=writeBatch(db);
@@ -120,8 +128,8 @@ $('sum').textContent='ٹوٹل یونٹ: '+r.reduce((a,x)=>a+(x.u||0),0);table('
 $('addb').onclick=async()=>{const v=i=>$(i).value.trim(),name=v('cname');if(!name)return say('نام لکھیں');
 const old=Object.keys(cos).find(k=>cos[k].name===name),code=norm(v('meter'));
 if(code&&Object.keys(cos).some(k=>k!==old&&norm(cos[k].meter)===code))return say('یہ میٹر کوڈ کسی اور کمپنی کا ہے');
-if(old){const x={};for(const k of ['person','phone','addr','meter'])if(v(k))x[k]=v(k);return updateDoc(doc(db,'companies',old),x).then(()=>{say(name+': اپ ڈیٹ ہو گئی ✓');tab('read')}).catch(fail)}
-try{await addDoc(collection(db,'companies'),{name,person:v('person'),phone:v('phone'),addr:v('addr'),meter:v('meter'),n:null,m:1,date:null});['cname','person','phone','addr','meter'].forEach(i=>$(i).value='');say(name+': رجسٹر ہو گئی ✓');tab('read')}catch(e){fail(e)}};
+if(old){const x={};for(const k of ['person','phone','addr','meter'])if(v(k))x[k]=v(k);return updateDoc(doc(db,'companies',old),x).then(()=>say(name+': اپ ڈیٹ ہو گئی ✓')).catch(fail)}
+try{await addDoc(collection(db,'companies'),{name,person:v('person'),phone:v('phone'),addr:v('addr'),meter:v('meter'),n:null,m:1,date:null});['cname','person','phone','addr','meter'].forEach(i=>$(i).value='');say(name+': رجسٹر ہو گئی ✓')}catch(e){fail(e)}};
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>

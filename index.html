@@ -42,10 +42,13 @@ import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmai
 import {initializeFirestore,persistentLocalCache,doc,getDoc,setDoc,updateDoc,addDoc,collection,query,where,onSnapshot,getDocs,writeBatch} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 import {initializeAppCheck,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
 import {getAI,getGenerativeModel,GoogleAIBackend} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-ai.js";
-const SITEKEY="6LdqTFUuAAAAAP6WlPF1s5wwKBB449qvrdcvQ7mL",MODEL="gemini-3.8-flash";
+const SITEKEY="6LdqTFUuAAAAAP6WlPF1s5wwKBB449qvrdcvQ7mL",MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.6-flash"];
 const app=initializeApp({apiKey:"AIzaSyCgTu3fTKOTKBGEElUzBKnzdJCk6N87I8g",authDomain:"sub-soil-water-a3e95.firebaseapp.com",projectId:"sub-soil-water-a3e95",storageBucket:"sub-soil-water-a3e95.firebasestorage.app",messagingSenderId:"799427374446",appId:"1:799427374446:web:2ceca55a0de2707c97657f"});
 if(SITEKEY)initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(SITEKEY),isTokenAutoRefreshEnabled:true});
-const model=getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:MODEL,generationConfig:{responseMimeType:"application/json",temperature:0}});
+const models=MODELS.map(model=>getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model,generationConfig:{responseMimeType:"application/json",temperature:0}}));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function ask(parts){let last;for(let round=0;round<2;round++)for(const m of models){try{return await m.generateContent(parts)}catch(e){last=e;if(!/429|500|503|404|overloaded|unavailable/i.test(e.message))throw e;await wait(2000+round*5000)}}
+throw new Error('AI سرور مصروف ہے یا مفت حد ختم ہے۔ کچھ دیر بعد دوبارہ کوشش کریں، یا کمپنی کھول کر ریڈنگ خود لکھیں۔')}
 const auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache()}),$=i=>document.getElementById(i);
 let signing=false,me=null,cos={},cur=null,subs=[],repOff=null;
 const say=t=>$('msg').textContent=t,fail=e=>say('مسئلہ: '+(e.code||e.message));
@@ -79,7 +82,7 @@ function units(){const o=$('old').value,n=$('new').value,u=o===''||n===''?null:(
 $('old').oninput=$('new').oninput=$('mult').onchange=units;
 const norm=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 async function read(f){const url=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,2048/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.9))};i.onerror=no;i.src=URL.createObjectURL(f)});
-const r=await model.generateContent([`Read this water meter photo carefully.
+const r=await ask([`Read this water meter photo carefully.
 1) code: the meter code written or typed on the dial face, like M1 or M2 (letter plus number). Empty if none.
 2) boxes: the main number drum is ONE row of separate digit boxes. Return one digit per box, left to right when upright, as an array such as ["1","4","4","3","2","4"]. Never add digits from the small round pointer dials, the model number (PR7P-10) or the multiplier label. A digit may be faint or half turned: look closely.
 3) mult: 10 or 100 only if "x10" or "x100" with m3 is printed by the drum, else 1.

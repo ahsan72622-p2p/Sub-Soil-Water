@@ -14,7 +14,7 @@ nav{display:flex;gap:8px}nav button{background:var(--card);color:var(--ink);bord
 table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{border:1px solid var(--line);padding:.4rem .2rem;text-align:center;overflow-wrap:anywhere}th{background:var(--acc);color:var(--on)}
 img{max-width:100%}#total{font-size:1.3rem;font-weight:700;color:var(--acc)}
 </style></head><body><main><h1>Sub Soil Water — میٹر ریڈنگ</h1><button id="install" hidden>📲 ایپ انسٹال کریں</button><p id="ios" hidden>iPhone: Safari میں Share دبائیں، پھر Add to Home Screen۔</p>
-<p id="msg" role="status">لوڈ ہو رہا ہے…</p>
+<p style="font-size:.8rem">ورژن 5</p><p id="msg" role="status">لوڈ ہو رہا ہے…</p>
 <section id="auth" hidden><input id="uname" placeholder="Username (نیا اکاؤنٹ)"><input id="email" type="email" placeholder="Email" dir="ltr"><input id="pass" type="password" placeholder="Password (کم از کم 6)" dir="ltr">
 <button id="login">لاگ ان</button><button id="signup">نیا اکاؤنٹ بنائیں</button><button id="reset">پاس ورڈ بھول گئے؟</button></section>
 <section id="app" hidden><nav><button data-t="read">ریڈنگ</button><button data-t="rep">رپورٹ</button><button data-t="reg">کمپنی رجسٹر</button><button data-t="users" id="ut" hidden>صارفین</button></nav>
@@ -47,8 +47,8 @@ const app=initializeApp({apiKey:"AIzaSyCgTu3fTKOTKBGEElUzBKnzdJCk6N87I8g",authDo
 if(SITEKEY)initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(SITEKEY),isTokenAutoRefreshEnabled:true});
 const models=MODELS.map(model=>getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model,generationConfig:{responseMimeType:"application/json",temperature:0}}));
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function ask(parts){let last;for(let round=0;round<2;round++)for(const m of models){try{return await m.generateContent(parts)}catch(e){last=e;if(!/429|500|503|404|overloaded|unavailable/i.test(e.message))throw e;await wait(2000+round*5000)}}
-throw new Error('AI سرور مصروف ہے یا مفت حد ختم ہے۔ کچھ دیر بعد دوبارہ کوشش کریں، یا کمپنی کھول کر ریڈنگ خود لکھیں۔')}
+async function ask(parts){let last;for(let round=0;round<2;round++)for(const m of models){try{return await m.generateContent(parts)}catch(e){last=e;if(!/429|500|503|404|overloaded|unavailable|failed to fetch|network/i.test(e.message))throw e;await wait(2000+round*5000)}}
+throw new Error((/fetch|network/i.test(last.message)?'انٹرنیٹ سے AI تک بات نہیں پہنچی۔':'AI سرور مصروف ہے یا مفت حد ختم ہے۔')+' کچھ دیر بعد دوبارہ کوشش کریں، یا کمپنی کھول کر ریڈنگ خود لکھیں۔')}
 const auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache()}),$=i=>document.getElementById(i);
 let signing=false,me=null,cos={},cur=null,subs=[],repOff=null;
 const say=t=>$('msg').textContent=t,fail=e=>say('مسئلہ: '+(e.code||e.message));
@@ -81,7 +81,7 @@ $('new').value=$('photo').value='';$('pv').hidden=true;$('mult').value=c.m||1;$(
 function units(){const o=$('old').value,n=$('new').value,u=o===''||n===''?null:(n-o)*$('mult').value;$('units').textContent=u??'—';return u}
 $('old').oninput=$('new').oninput=$('mult').onchange=units;
 const norm=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-async function read(f){const url=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,2048/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.9))};i.onerror=no;i.src=URL.createObjectURL(f)});
+async function read(f){const url=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.75))};i.onerror=no;i.src=URL.createObjectURL(f)});
 const r=await ask([`Read this water meter photo carefully.
 1) code: the meter code written or typed on the dial face, like M1 or M2 (letter plus number). Empty if none.
 2) boxes: the main number drum is ONE row of separate digit boxes. Return one digit per box, left to right when upright, as an array such as ["1","4","4","3","2","4"]. Never add digits from the small round pointer dials, the model number (PR7P-10) or the multiplier label. A digit may be faint or half turned: look closely.

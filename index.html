@@ -42,7 +42,7 @@ import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmai
 import {initializeFirestore,persistentLocalCache,doc,getDoc,setDoc,updateDoc,addDoc,collection,query,where,onSnapshot,getDocs,writeBatch} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 import {initializeAppCheck,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
 import {getAI,getGenerativeModel,GoogleAIBackend} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-ai.js";
-const SITEKEY="",MODEL="gemini-3.8-flash";
+const SITEKEY="6LdqTFUuAAAAAP6WlPF1s5wwKBB449qvrdcvQ7mL",MODEL="gemini-3.8-flash";
 const app=initializeApp({apiKey:"AIzaSyCgTu3fTKOTKBGEElUzBKnzdJCk6N87I8g",authDomain:"sub-soil-water-a3e95.firebaseapp.com",projectId:"sub-soil-water-a3e95",storageBucket:"sub-soil-water-a3e95.firebasestorage.app",messagingSenderId:"799427374446",appId:"1:799427374446:web:2ceca55a0de2707c97657f"});
 if(SITEKEY)initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(SITEKEY),isTokenAutoRefreshEnabled:true});
 const model=getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:MODEL,generationConfig:{responseMimeType:"application/json",temperature:0}});

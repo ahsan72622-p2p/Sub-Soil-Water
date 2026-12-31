@@ -14,7 +14,7 @@ nav{display:flex;gap:8px}nav button{background:var(--card);color:var(--ink);bord
 table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{border:1px solid var(--line);padding:.4rem .2rem;text-align:center;overflow-wrap:anywhere}th{background:var(--acc);color:var(--on)}
 img{max-width:100%}#total{font-size:1.3rem;font-weight:700;color:var(--acc)}
 </style></head><body><main><h1>Sub Soil Water — میٹر ریڈنگ</h1><button id="install" hidden>📲 ایپ انسٹال کریں</button><p id="ios" hidden>iPhone: Safari میں Share دبائیں، پھر Add to Home Screen۔</p>
-<p style="font-size:.8rem">ورژن 8</p><p id="msg" role="status">لوڈ ہو رہا ہے…</p>
+<p style="font-size:.8rem">ورژن 9</p><p id="msg" role="status">لوڈ ہو رہا ہے…</p>
 <section id="auth" hidden><input id="uname" placeholder="Username (نیا اکاؤنٹ)"><input id="email" type="email" placeholder="Email" dir="ltr"><input id="pass" type="password" placeholder="Password (کم از کم 6)" dir="ltr">
 <button id="login">لاگ ان</button><button id="signup">نیا اکاؤنٹ بنائیں</button><button id="reset">پاس ورڈ بھول گئے؟</button></section>
 <section id="app" hidden><nav><button data-t="read">ریڈنگ</button><button data-t="rep">رپورٹ</button><button data-t="reg">کمپنی رجسٹر</button><button data-t="users" id="ut" hidden>صارفین</button></nav>
@@ -53,8 +53,9 @@ const auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCa
 let signing=false,me=null,cos={},cur=null,subs=[],repOff=null;
 const say=t=>$('msg').textContent=t,fail=e=>say('مسئلہ: '+(e.code||e.message));
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const el=(t,x='')=>{const e=document.createElement(t);e.textContent=x;return e};
-const table=(id,rows)=>$(id).replaceChildren(...[['کمپنی / تاریخ','پرانی ریڈنگ','موجودہ ریڈنگ','ٹوٹل یونٹ'],...rows].map((r,i)=>{const tr=el('tr');tr.append(...r.map(v=>el(i?'td':'th',v??'—')));return tr}));
+const el=(t,x='')=>{const e=document.createElement(t);e.textContent=x;if(t==='td')e.style.whiteSpace='pre-line';return e};
+const stamp=x=>x.date.split('-').reverse().join('/')+(x.at?'\n'+new Date(x.at).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}):'');
+const table=(id,rows)=>$(id).replaceChildren(...[['کمپنی','پرانی ریڈنگ','موجودہ ریڈنگ','ٹوٹل یونٹ','تاریخ / وقت'],...rows].map((r,i)=>{const tr=el('tr');tr.append(...r.map(v=>el(i?'td':'th',v??'—')));return tr}));
 function tab(t){document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));for(const i of ['read','one','rep','reg','users'])$(i).hidden=i!==t}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{say('');tab(b.dataset.t)});
 const cred=()=>[auth,$('email').value.trim(),$('pass').value];
@@ -99,7 +100,7 @@ const id=hit[0],c=cos[id],day=ymd(new Date()),t=await getDoc(doc(db,'readings',d
 const d=r.drum,m=[1,10,100].includes(+r.mult)?+r.mult:(c.m||1),head=`${c.name} (${c.meter}): ${d||'؟'}`;
 if(r.sure!==true||!lengthOk(d,o)||(o!=null&&(+d<o||m!==(c.m||1))))return{id,d,m,t:head+' — خود چیک کریں'};
 const u=o==null?null:(d-o)*m,b=writeBatch(db);
-b.set(doc(db,'readings',day+'_'+id),{cid:id,name:c.name,date:day,o:o??null,n:+d,m,u,by:me.username});
+b.set(doc(db,'readings',day+'_'+id),{cid:id,name:c.name,date:day,o:o??null,n:+d,m,u,by:me.username,at:Date.now()});
 b.update(doc(db,'companies',id),{n:+d,m,date:day});await b.commit();
 return{id,t:head+`، یونٹ ${u??'پہلی ریڈنگ'} — محفوظ ✓`}}
 async function check(f,x){await open_(x.id);$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;$('new').value=x.d;$('mult').value=x.m;units();$('msg2').textContent='تصویر سے ملا کر محفوظ کریں'}
@@ -120,7 +121,7 @@ catch(e){note('تصویر نہیں پڑھی جا سکی: '+String(e.message||e.c
 async function save(){const n=$('new').value,u=units(),c=cos[cur],day=ymd(new Date());
 if(!/^\d+$/.test(n)||u<0)return say('درست ریڈنگ لکھیں');
 const o=$('old').value===''?null:+$('old').value,m=+$('mult').value,b=writeBatch(db);
-b.set(doc(db,'readings',day+'_'+cur),{cid:cur,name:c.name,date:day,o,n:+n,m,u,by:me.username});
+b.set(doc(db,'readings',day+'_'+cur),{cid:cur,name:c.name,date:day,o,n:+n,m,u,by:me.username,at:Date.now()});
 b.update(doc(db,'companies',cur),{n:+n,m,date:day});
 $('save').disabled=true;try{await b.commit();$('day').value=day;report();tab('rep');say(c.name+': محفوظ ہو گئی ✓')}catch(e){fail(e)}$('save').disabled=false}
 $('save').onclick=save;
@@ -131,23 +132,23 @@ x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textAlign='center';x.textBaseline='midd
 const t=(v,cx,cy,size,color,max)=>{x.font=`bold ${size}px system-ui,sans-serif`;x.fillStyle=color;x.fillText(String(v),cx,cy,max)};
 t('Sub Soil Water — میٹر ریڈنگ',W/2,60,48,'#06677f',W-60);x.fillStyle='#06677f';x.fillRect(30,110,W-60,10);
 t('تاریخ: '+day().split('-').reverse().join('/'),W/2,170,34,'#12252e',W-60);
-const wid=[390,220,220,190],y0=220;
-const row=(cells,y,head)=>{let l=30;cells.forEach((v,i)=>{if(head){x.fillStyle='#06677f';x.fillRect(l,y,wid[i],R)}x.strokeStyle='#cfdbe0';x.lineWidth=2;x.strokeRect(l,y,wid[i],R);t(v,l+wid[i]/2,y+R/2,32,head?'#fff':'#12252e',wid[i]-16);l+=wid[i]})};
-row(['کمپنی','پرانی ریڈنگ','موجودہ ریڈنگ','ٹوٹل یونٹ'],y0,true);
-rows.forEach((r,i)=>row([r.name,r.o??'—',r.n,r.u??'—'],y0+R*(i+1)));
+const wid=[300,175,175,150,220],y0=220;
+const row=(cells,y,head)=>{let l=30;cells.forEach((v,i)=>{if(head){x.fillStyle='#06677f';x.fillRect(l,y,wid[i],R)}x.strokeStyle='#cfdbe0';x.lineWidth=2;x.strokeRect(l,y,wid[i],R);String(v).split('\n').forEach((q,j,a)=>t(q,l+wid[i]/2,y+R/2+(j-(a.length-1)/2)*36,30,head?'#fff':'#12252e',wid[i]-12));l+=wid[i]})};
+row(['کمپنی','پرانی ریڈنگ','موجودہ ریڈنگ','ٹوٹل یونٹ','تاریخ / وقت'],y0,true);
+rows.forEach((r,i)=>row([r.name,r.o??'—',r.n,r.u??'—',stamp(r)],y0+R*(i+1)));
 t(`ٹوٹل یونٹ: ${sum()} — ریڈنگ: ${rows.length} کمپنیاں`,W/2,y0+R*(rows.length+1)+70,42,'#06677f',W-60);
 const bin=atob(c.toDataURL('image/png').split(',')[1]);return new File([Uint8Array.from(bin,ch=>ch.charCodeAt(0))],`water-${day()}.png`,{type:'image/png'})}
-const text=()=>`Sub Soil Water — ${day()}\n`+rows.map(x=>`${x.name}: ${x.o??'—'} → ${x.n} = ${x.u??'—'}`).join('\n')+`\nٹوٹل یونٹ: ${sum()}`;
+const text=()=>`Sub Soil Water — ${day()}\n`+rows.map(x=>`${x.name}: ${x.o??'—'} → ${x.n} = ${x.u??'—'} (${stamp(x).replace('\n',' ')})`).join('\n')+`\nٹوٹل یونٹ: ${sum()}`;
 $('share').onclick=async()=>{if(!rows.length)return say('اس تاریخ کا کوئی ریکارڈ نہیں');const f=picture();
 try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else location.href='https://wa.me/?text='+encodeURIComponent(text())}
 catch(e){if(e.name!=='AbortError')location.href='https://wa.me/?text='+encodeURIComponent(text())}};
 $('dl').onclick=()=>{if(!rows.length)return say('اس تاریخ کا کوئی ریکارڈ نہیں');const a=el('a'),f=picture();a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();say('فائل Downloads میں محفوظ ہو گئی')};
-function report(){rows=[];if(repOff)repOff();repOff=onSnapshot(query(collection(db,'readings'),where('date','==',$('day').value)),s=>{const r=s.docs.map(d=>d.data());rows=r;$('total').textContent=`ٹوٹل یونٹ: ${r.reduce((a,x)=>a+(x.u||0),0)} — ریڈنگ: ${r.length} کمپنیاں`;table('rows',r.map(x=>[x.name,x.o,x.n,x.u]))},fail)}
+function report(){rows=[];if(repOff)repOff();repOff=onSnapshot(query(collection(db,'readings'),where('date','==',$('day').value)),s=>{const r=s.docs.map(d=>d.data());rows=r;$('total').textContent=`ٹوٹل یونٹ: ${r.reduce((a,x)=>a+(x.u||0),0)} — ریڈنگ: ${r.length} کمپنیاں`;table('rows',r.map(x=>[x.name,x.o,x.n,x.u,stamp(x)]))},fail)}
 $('day').onchange=report;
 $('hbtn').onclick=async()=>{const d=new Date();d.setMonth(d.getMonth()-$('months').value);const from=ymd(d),id=cur;
 try{const s=await getDocs(query(collection(db,'readings'),where('cid','==',id)));if(id!==cur)return;
 const r=s.docs.map(x=>x.data()).filter(x=>x.date>=from).sort((a,b)=>b.date.localeCompare(a.date));
-$('sum').textContent='ٹوٹل یونٹ: '+r.reduce((a,x)=>a+(x.u||0),0);table('hist',r.map(x=>[x.date,x.o,x.n,x.u]))}catch(e){fail(e)}};
+$('sum').textContent='ٹوٹل یونٹ: '+r.reduce((a,x)=>a+(x.u||0),0);table('hist',r.map(x=>[x.name,x.o,x.n,x.u,stamp(x)]))}catch(e){fail(e)}};
 $('addb').onclick=async()=>{const v=i=>$(i).value.trim(),name=v('cname');if(!name)return say('نام لکھیں');
 const old=Object.keys(cos).find(k=>cos[k].name===name),code=norm(v('meter'));
 if(code&&Object.keys(cos).some(k=>k!==old&&norm(cos[k].meter)===code))return say('یہ میٹر کوڈ کسی اور کمپنی کا ہے');

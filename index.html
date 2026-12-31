@@ -18,7 +18,7 @@ img{max-width:100%}#total{font-size:1.3rem;font-weight:700;color:var(--acc)}
 <section id="auth" hidden><input id="uname" placeholder="Username (نیا اکاؤنٹ)"><input id="email" type="email" placeholder="Email" dir="ltr"><input id="pass" type="password" placeholder="Password (کم از کم 6)" dir="ltr">
 <button id="login">لاگ ان</button><button id="signup">نیا اکاؤنٹ بنائیں</button><button id="reset">پاس ورڈ بھول گئے؟</button></section>
 <section id="app" hidden><nav><button data-t="read">ریڈنگ</button><button data-t="rep">رپورٹ</button><button data-t="reg">کمپنی رجسٹر</button><button data-t="users" id="ut" hidden>صارفین</button></nav>
-<div id="read"><label>میٹر کی تصویر لگائیں — ایک یا کئی تصویریں، کمپنی خود پہچانی جائے گی<input id="quick" type="file" accept="image/*" multiple></label><div id="results"></div><input id="find" placeholder="کمپنی تلاش کریں"><div id="list"></div></div>
+<div id="read"><label>میٹر کی تصویر لگائیں — ایک یا کئی تصویریں، کمپنی خود پہچانی جائے گی<input id="quick" type="file" accept="image/*" multiple></label><div id="results"></div><input id="find" placeholder="کمپنی تلاش کریں"><p id="count">کمپنیاں لوڈ ہو رہی ہیں…</p><div id="list"></div></div>
 <div id="one" hidden><h2 id="name"></h2><p id="info"></p>
 <input id="photo" type="file" accept="image/*" capture="environment"><img id="pv" alt="" hidden>
 <label>پرانی ریڈنگ<input id="old" type="number" dir="ltr"></label><label>نئی ریڈنگ<input id="new" type="number" dir="ltr"></label>
@@ -39,14 +39,14 @@ addEventListener('appinstalled',()=>b.hidden=true)})();
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,addDoc,collection,query,where,onSnapshot,getDocs,writeBatch} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,doc,getDoc,setDoc,updateDoc,addDoc,collection,query,where,onSnapshot,getDocs,writeBatch} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 import {initializeAppCheck,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
 import {getAI,getGenerativeModel,GoogleAIBackend} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-ai.js";
 const SITEKEY="",MODEL="gemini-3.8-flash";
 const app=initializeApp({apiKey:"AIzaSyCgTu3fTKOTKBGEElUzBKnzdJCk6N87I8g",authDomain:"sub-soil-water-a3e95.firebaseapp.com",projectId:"sub-soil-water-a3e95",storageBucket:"sub-soil-water-a3e95.firebasestorage.app",messagingSenderId:"799427374446",appId:"1:799427374446:web:2ceca55a0de2707c97657f"});
 if(SITEKEY)initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(SITEKEY),isTokenAutoRefreshEnabled:true});
 const model=getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:MODEL,generationConfig:{responseMimeType:"application/json",temperature:0}});
-const auth=getAuth(app),db=getFirestore(app),$=i=>document.getElementById(i);
+const auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache()}),$=i=>document.getElementById(i);
 let signing=false,me=null,cos={},cur=null,subs=[],repOff=null;
 const say=t=>$('msg').textContent=t,fail=e=>say('مسئلہ: '+(e.code||e.message));
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -66,10 +66,10 @@ me={uid:user.uid,...(await getDoc(ref)).data()};$('app').hidden=false;
 if(me.role!=='owner'&&me.role!=='reader'){document.querySelector('nav').hidden=true;tab('');return say('اکاؤنٹ بن گیا۔ Owner کی منظوری کا انتظار کریں۔')}
 tab('read');start()}catch(e){fail(e)}});
 function start(){
-subs.push(onSnapshot(collection(db,'companies'),s=>{cos={};s.forEach(d=>cos[d.id]=d.data());list()},fail));
+subs.push(onSnapshot(collection(db,'companies'),s=>{cos={};s.forEach(d=>{const x=d.data(),name=String(x.name||x.company||'').trim();if(name)cos[d.id]={...x,name}});list()},e=>{$('count').textContent='کمپنیاں نہیں کھلیں: '+(e.code||e.message)}));
 $('day').value=ymd(new Date());report();
 if(me.role==='owner'){$('ut').hidden=false;subs.push(onSnapshot(collection(db,'users'),s=>{$('users').replaceChildren(...s.docs.filter(d=>d.data().role!=='owner').map(d=>{const u=d.data(),on=u.role==='reader',b=el('button',`${u.username} (${u.email}) — ${on?'بند کریں':'منظور کریں'}`);b.onclick=()=>updateDoc(d.ref,{role:on?'pending':'reader'}).catch(fail);return b}))},fail))}}
-function list(){const q=$('find').value.toLowerCase();$('list').replaceChildren(...Object.entries(cos).filter(([,c])=>c.name.toLowerCase().includes(q)).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>{const b=el('button',c.name+(c.n!=null?' — '+c.n:'')+(c.date===ymd(new Date())?' ✓':''));b.onclick=()=>open_(id).catch(fail);return b}))}
+function list(){const q=$('find').value.toLowerCase();$('count').textContent='کل کمپنیاں: '+Object.keys(cos).length;$('list').replaceChildren(...Object.entries(cos).filter(([,c])=>c.name.toLowerCase().includes(q)).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>{const b=el('button',c.name+(c.n!=null?' — '+c.n:'')+(c.date===ymd(new Date())?' ✓':''));b.onclick=()=>open_(id).catch(fail);return b}))}
 $('find').oninput=list;
 async function open_(id){const c=cos[id],s=await getDoc(doc(db,'readings',ymd(new Date())+'_'+id));cur=id;
 const o=s.exists()?s.data().o:c.n;$('old').value=o??'';$('old').disabled=me.role!=='owner'&&o!=null;
@@ -103,7 +103,7 @@ async function check(f,x){await open_(x.id);$('pv').src=URL.createObjectURL(f);$
 $('quick').onchange=async()=>{const files=[...$('quick').files];if(!files.length||busy)return;busy=true;$('quick').disabled=true;$('results').replaceChildren();
 for(const [i,f] of files.entries()){note(`تصویر ${i+1} / ${files.length} پڑھی جا رہی ہے…`);const line=el('p');
 try{const x=await one(f);line.textContent=`${i+1}. ${x.t}`;if(x.id&&x.d!==undefined){const b=el('button','کھول کر چیک کریں');b.onclick=()=>check(f,x).catch(fail);line.append(b)}}
-catch(e){line.textContent=`${i+1}. ${f.name}: نہیں پڑھی جا سکی (${e.code||e.message})`}
+catch(e){line.textContent=`${i+1}. ${f.name}: نہیں پڑھی جا سکی: ${String(e.message||e.code).slice(0,220)}`}
 $('results').append(line)}
 note('مکمل ہو گیا');busy=false;$('quick').disabled=false;$('quick').value=''};
 $('photo').onchange=async()=>{const f=$('photo').files[0],id=cur;if(!f||busy)return;busy=true;$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;$('new').value='';units();note('تصویر پڑھی جا رہی ہے…');
@@ -111,7 +111,7 @@ try{const r=await read(f);if(id!==cur)return;
 if(r.code&&norm(r.code)!==norm(cos[id].meter)){note('خبردار: تصویر کا کوڈ '+r.code+' اس کمپنی کا نہیں');return}
 const o=$('old').value===''?null:+$('old').value;if(!lengthOk(r.drum,o)){note('ریڈنگ صاف نہیں پڑھی گئی، خود لکھیں');return}
 $('new').value=r.drum;if([1,10,100].includes(+r.mult))$('mult').value=+r.mult;units();note('ریڈنگ چیک کر کے محفوظ کریں')}
-catch(e){note('تصویر نہیں پڑھی جا سکی: '+(e.code||e.message))}finally{busy=false;$('photo').value=''}};
+catch(e){note('تصویر نہیں پڑھی جا سکی: '+String(e.message||e.code).slice(0,220))}finally{busy=false;$('photo').value=''}};
 async function save(){const n=$('new').value,u=units(),c=cos[cur],day=ymd(new Date());
 if(!/^\d+$/.test(n)||u<0)return say('درست ریڈنگ لکھیں');
 const o=$('old').value===''?null:+$('old').value,m=+$('mult').value,b=writeBatch(db);
@@ -129,7 +129,7 @@ $('addb').onclick=async()=>{const v=i=>$(i).value.trim(),name=v('cname');if(!nam
 const old=Object.keys(cos).find(k=>cos[k].name===name),code=norm(v('meter'));
 if(code&&Object.keys(cos).some(k=>k!==old&&norm(cos[k].meter)===code))return say('یہ میٹر کوڈ کسی اور کمپنی کا ہے');
 if(old){const x={};for(const k of ['person','phone','addr','meter'])if(v(k))x[k]=v(k);return updateDoc(doc(db,'companies',old),x).then(()=>say(name+': اپ ڈیٹ ہو گئی ✓')).catch(fail)}
-try{await addDoc(collection(db,'companies'),{name,person:v('person'),phone:v('phone'),addr:v('addr'),meter:v('meter'),n:null,m:1,date:null});['cname','person','phone','addr','meter'].forEach(i=>$(i).value='');say(name+': رجسٹر ہو گئی ✓')}catch(e){fail(e)}};
+try{await addDoc(collection(db,'companies'),{name,person:v('person'),phone:v('phone'),addr:v('addr'),meter:v('meter'),n:null,m:1,date:null});['cname','person','phone','addr','meter'].forEach(i=>$(i).value='');tab('read');say(name+': رجسٹر ہو گئی ✓');scrollTo(0,0)}catch(e){fail(e)}};
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>

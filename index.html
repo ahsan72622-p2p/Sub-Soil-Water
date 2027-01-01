@@ -14,7 +14,7 @@ nav{display:flex;gap:8px}nav button{background:var(--card);color:var(--ink);bord
 table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{border:1px solid var(--line);padding:.4rem .2rem;text-align:center;overflow-wrap:anywhere}th{background:var(--acc);color:var(--on)}
 img{max-width:100%}#total{font-size:1.3rem;font-weight:700;color:var(--acc)}
 </style></head><body><main><h1>Sub Soil Water — میٹر ریڈنگ</h1><button id="install" hidden>📲 ایپ انسٹال کریں</button><p id="ios" hidden>iPhone: Safari میں Share دبائیں، پھر Add to Home Screen۔</p>
-<p style="font-size:.8rem">ورژن 13</p><p id="msg" role="status">لوڈ ہو رہا ہے…</p>
+<p style="font-size:.8rem">ورژن 14</p><p id="msg" role="status">لوڈ ہو رہا ہے…</p>
 <section id="auth" hidden><input id="uname" placeholder="Username (نیا اکاؤنٹ)"><input id="email" type="email" placeholder="Email" dir="ltr"><input id="pass" type="password" placeholder="Password (کم از کم 6)" dir="ltr">
 <button id="login">لاگ ان</button><button id="signup">نیا اکاؤنٹ بنائیں</button><button id="reset">پاس ورڈ بھول گئے؟</button></section>
 <section id="app" hidden><button id="burger" aria-label="مینو" style="width:auto;font-size:1.4rem">☰</button>
@@ -28,7 +28,9 @@ img{max-width:100%}#total{font-size:1.3rem;font-weight:700;color:var(--acc)}
 <h3>ہسٹری</h3><select id="months"><option value="1">1 مہینہ</option><option value="6">6 مہینے</option><option value="12">1 سال</option></select><button id="hbtn">دیکھیں</button><p id="sum"></p><table dir="ltr" id="hist"></table></div>
 <div id="rep" hidden><input id="day" type="date"><p id="total"></p><button id="share">📤 WhatsApp پر شیئر کریں</button><button id="dl">💾 فائل محفوظ کریں</button><table dir="ltr" id="rows"></table></div>
 <div id="reg" hidden><input id="cname" placeholder="کمپنی کا نام"><input id="person" placeholder="مالک کا نام"><input id="phone" placeholder="فون نمبر"><input id="addr" placeholder="پورا پتہ"><input id="meter" placeholder="میٹر کوڈ (جیسے M1) — میٹر پر بھی یہی لکھیں"><button id="addb">رجسٹر کریں</button></div>
-<div id="users" hidden></div>
+<div id="users" hidden><div id="ulist"></div>
+<div id="udetail" hidden><button id="uback">⬅ واپس فہرست</button><h3 id="uname2"></h3><p id="uinfo"></p><button id="utoggle"></button>
+<select id="ucomp"></select><select id="umonths"><option value="1">1 مہینہ</option><option value="6">6 مہینے</option><option value="12">1 سال</option></select><p id="usum"></p><table dir="ltr" id="utable"></table></div></div>
 <div id="prof" hidden><h3>پروفائل</h3><p id="pinfo"></p><label>نام<input id="pfull"></label><label>Username<input id="pname"></label><label>آپ کی کمپنی کا نام<input id="pcomp"></label><label>Email<input id="pemail" type="email" dir="ltr"></label><button id="psave">محفوظ کریں</button><button id="pwd">پاس ورڈ بدلنے کا Email بھیجیں</button></div>
 <div id="help" hidden><h3>ہدایات</h3><p>1. کمپنی رجسٹر میں نام اور میٹر کوڈ لکھیں۔</p><p>2. میٹر پر وہی کوڈ لکھیں۔</p><p>3. ریڈنگ میں تصویر لگائیں، ریڈنگ چیک کر کے محفوظ کریں۔</p><p>4. رپورٹ میں تاریخ چنیں، شیئر یا محفوظ کریں۔</p></div></section></main>
 <script>
@@ -89,7 +91,21 @@ tab('read');start()}catch(e){fail(e)}});
 function start(){
 subs.push(onSnapshot(col('companies'),s=>{cos={};s.forEach(d=>{const x=d.data(),name=String(x.name||x.company||'').trim();if(name)cos[d.id]={...x,name}});list()},e=>{$('count').textContent='کمپنیاں نہیں کھلیں: '+(e.code||e.message)}));
 $('day').value=ymd(new Date());report();
-if(me.role==='owner'){$('ut').hidden=false;subs.push(onSnapshot(collection(db,'users'),s=>{$('users').replaceChildren(...s.docs.filter(d=>d.data().role!=='owner').map(d=>{const u=d.data(),on=u.role==='active'||u.role==='reader',b=el('button',`${u.username} (${u.email}) — ${on?'بند کریں':'منظور کریں'}`);b.onclick=()=>updateDoc(d.ref,{role:on?'blocked':'active'}).catch(fail);return b}))},fail))}}
+if(me.role==='owner'){$('ut').hidden=false;subs.push(onSnapshot(collection(db,'users'),s=>{people={};s.docs.forEach(d=>{if(d.data().role!=='owner')people[d.id]=d.data()});
+$('ulist').replaceChildren(...Object.entries(people).map(([id,u])=>{const b=el('button',`${isOn(u)?'🟢':'🔴'} ${u.company||u.username} (${u.email})`);b.onclick=()=>openUser(id).catch(fail);return b}));if(sel)head()},fail))}}
+let people={},sel=null,ucos=[],uread=[],ujob=0;
+const isOn=u=>u.role==='active'||u.role==='reader';
+function head(){const u=people[sel];if(!u)return;$('uname2').textContent=u.company||u.username;$('uinfo').textContent=[u.name,u.username,u.email].filter(Boolean).join(' — ')+' — '+(isOn(u)?'چالو':u.role==='blocked'?'بند':'منظوری باقی');$('utoggle').textContent=isOn(u)?'🔴 بند کریں':'🟢 چالو کریں'}
+async function openUser(id){sel=id;ucos=[];uread=[];$('ucomp').replaceChildren();$('umonths').value='1';$('ulist').hidden=true;$('udetail').hidden=false;head();scrollTo(0,0);await loadUser()}
+async function loadUser(){const id=sel,me2=++ujob,d=new Date();d.setMonth(d.getMonth()-$('umonths').value);$('usum').textContent='لوڈ ہو رہا ہے…';$('utable').replaceChildren();
+const [c,r]=await Promise.all([getDocs(collection(db,'users',id,'companies')),getDocs(query(collection(db,'users',id,'readings'),where('date','>=',ymd(d))))]);
+if(me2!==ujob)return;const keep=$('ucomp').value;ucos=c.docs.map(x=>({id:x.id,...x.data()}));uread=r.docs.map(x=>x.data()).sort((a,b)=>b.date.localeCompare(a.date));
+$('ucomp').replaceChildren(new Option(`تمام کمپنیاں (${ucos.length})`,''),...ucos.map(x=>new Option(`${x.name}${x.meter?' — '+x.meter:''}${x.n!=null?' — '+x.n:''}`,x.id)));$('ucomp').value=keep;drawUser()}
+function drawUser(){const k=$('ucomp').value,r=uread.filter(x=>!k||x.cid===k);$('usum').textContent=`ٹوٹل یونٹ: ${r.reduce((a,x)=>a+(x.u||0),0)} — ریکارڈ: ${r.length}`;table('utable',r.map(x=>[ucos.find(c=>c.id===x.cid)?.name||x.name,x.o,x.n,x.u,stamp(x)]))}
+$('ucomp').onchange=drawUser;
+$('umonths').onchange=()=>loadUser().catch(fail);
+$('uback').onclick=()=>{sel=null;ujob++;$('udetail').hidden=true;$('ulist').hidden=false};
+$('utoggle').onclick=()=>updateDoc(doc(db,'users',sel),{role:isOn(people[sel])?'blocked':'active'}).catch(fail);
 function list(){const q=$('find').value.toLowerCase();$('count').textContent='کل کمپنیاں: '+Object.keys(cos).length;$('list').replaceChildren(...Object.entries(cos).filter(([,c])=>c.name.toLowerCase().includes(q)).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>{const b=el('button',c.name+(c.n!=null?' — '+c.n:'')+(c.date===ymd(new Date())?' ✓':''));b.onclick=()=>open_(id).catch(fail);return b}))}
 $('find').oninput=list;
 async function open_(id){const c=cos[id],s=await getDoc(doc(col('readings'),ymd(new Date())+'_'+id));cur=id;

@@ -14,7 +14,7 @@ nav{display:flex;gap:8px}nav button{background:var(--card);color:var(--ink);bord
 table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{border:1px solid var(--line);padding:.4rem .2rem;text-align:center;overflow-wrap:anywhere}th{background:var(--acc);color:var(--on)}
 img{max-width:100%}#total{font-size:1.3rem;font-weight:700;color:var(--acc)}
 </style></head><body><main><h1>Sub Soil Water — میٹر ریڈنگ</h1><button id="install" hidden>📲 ایپ انسٹال کریں</button><p id="ios" hidden>iPhone: Safari میں Share دبائیں، پھر Add to Home Screen۔</p>
-<p style="font-size:.8rem">ورژن 12</p><p id="msg" role="status">لوڈ ہو رہا ہے…</p>
+<p style="font-size:.8rem">ورژن 13</p><p id="msg" role="status">لوڈ ہو رہا ہے…</p>
 <section id="auth" hidden><input id="uname" placeholder="Username (نیا اکاؤنٹ)"><input id="email" type="email" placeholder="Email" dir="ltr"><input id="pass" type="password" placeholder="Password (کم از کم 6)" dir="ltr">
 <button id="login">لاگ ان</button><button id="signup">نیا اکاؤنٹ بنائیں</button><button id="reset">پاس ورڈ بھول گئے؟</button></section>
 <section id="app" hidden><button id="burger" aria-label="مینو" style="width:auto;font-size:1.4rem">☰</button>
@@ -101,7 +101,7 @@ $('old').oninput=$('new').oninput=$('mult').onchange=units;
 const norm=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 async function read(f){const url=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.7))};i.onerror=no;i.src=URL.createObjectURL(f)});
 const r=await ask([`Read this water meter photo carefully.
-1) code: the meter code written or typed on the dial face, like M1 or M2 (letter plus number). Empty if none.
+1) code: the meter code written or typed on the dial face, like M1 or M2 (letter plus number). Empty if none. Report it only if it is really visible in the photo; never guess or invent a code.
 2) boxes: the main number drum is ONE row of separate digit boxes. Return one digit per box, left to right when upright, as an array such as ["1","4","4","3","2","4"]. Never add digits from the small round pointer dials, the model number (PR7P-10) or the multiplier label. A digit may be faint or half turned: look closely.
 3) mult: 10 or 100 only if "x10" or "x100" with m3 is printed by the drum, else 1.
 4) sure: true only if the code and every box are clearly readable.
@@ -131,7 +131,8 @@ await Promise.all([work(),work()]);
 note('مکمل ہو گیا');busy=false;$('quick').disabled=false;$('quick').value=''};
 $('photo').onchange=$('cam').onchange=async e=>{const input=e.target,f=input.files[0],id=cur,t0=Date.now();if(!f||busy)return;busy=true;$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;$('new').value='';units();note('تصویر پڑھی جا رہی ہے…');
 try{const r=await read(f);if(id!==cur)return;
-if(r.code&&norm(r.code)!==norm(cos[id].meter)){note('خبردار: تصویر کا کوڈ '+r.code+' اس کمپنی کا نہیں');return}
+const want=norm(cos[id].meter);if(!want){note('اس کمپنی کا میٹر کوڈ درج نہیں۔ پہلے کمپنی ایڈٹ کر کے کوڈ لکھیں۔');return}
+if(norm(r.code)!==want){note(norm(r.code)?'تصویر کا کوڈ '+r.code+' اس کمپنی کا نہیں، ریڈنگ نہیں لی گئی':'تصویر پر میٹر کوڈ نہیں، ریڈنگ نہیں لی گئی');return}
 const o=$('old').value===''?null:+$('old').value;if(!lengthOk(r.drum,o)){note('ریڈنگ صاف نہیں پڑھی گئی، خود لکھیں');return}
 $('new').value=r.drum;if([1,10,100].includes(+r.mult))$('mult').value=+r.mult;units();note('ریڈنگ چیک کر کے محفوظ کریں ('+Math.round((Date.now()-t0)/1000)+' سیکنڈ)')}
 catch(e){note('تصویر نہیں پڑھی جا سکی: '+String(e.message||e.code).slice(0,220))}finally{busy=false;input.value=''}};

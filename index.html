@@ -14,13 +14,13 @@ nav{display:flex;gap:8px}nav button{background:var(--card);color:var(--ink);bord
 table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{border:1px solid var(--line);padding:.4rem .2rem;text-align:center;overflow-wrap:anywhere}th{background:var(--acc);color:var(--on)}
 img{max-width:100%}#total{font-size:1.3rem;font-weight:700;color:var(--acc)}
 </style></head><body><main><h1>Sub Soil Water — میٹر ریڈنگ</h1><button id="install" hidden>📲 ایپ انسٹال کریں</button><p id="ios" hidden>iPhone: Safari میں Share دبائیں، پھر Add to Home Screen۔</p>
-<p style="font-size:.8rem">ورژن 15</p><p id="msg" role="status">لوڈ ہو رہا ہے…</p>
+<p style="font-size:.8rem">ورژن 16</p><p id="msg" role="status">لوڈ ہو رہا ہے…</p>
 <section id="auth" hidden><input id="uname" placeholder="Username (نیا اکاؤنٹ)"><input id="email" type="email" placeholder="Email" dir="ltr"><input id="pass" type="password" placeholder="Password (کم از کم 6)" dir="ltr">
 <button id="login">لاگ ان</button><button id="signup">نیا اکاؤنٹ بنائیں</button><button id="reset">پاس ورڈ بھول گئے؟</button></section>
 <section id="app" hidden><button id="burger" aria-label="مینو" style="width:auto;font-size:1.4rem">☰</button>
 <div id="menu" hidden><button data-m="help">📖 ہدایات</button><button data-m="prof">👤 پروفائل اور ایڈٹ</button><button id="logout">🚪 لاگ آؤٹ</button></div><nav><button data-t="read">ریڈنگ</button><button data-t="rep">رپورٹ</button><button data-t="reg">کمپنی رجسٹر</button><button data-t="users" id="ut" hidden>صارفین</button></nav>
 <div id="read"><label>میٹر کی تصویر لگائیں — ایک یا کئی تصویریں، کمپنی خود پہچانی جائے گی<input id="quick" type="file" accept="image/*" multiple></label><div id="results"></div><input id="find" placeholder="کمپنی تلاش کریں"><p id="count">کمپنیاں لوڈ ہو رہی ہیں…</p><div id="list"></div></div>
-<div id="one" hidden><h2 id="name"></h2><p id="info"></p><button id="cedit">✏️ کمپنی ایڈٹ کریں</button><div id="cform" hidden><input id="e_name" placeholder="کمپنی کا نام"><input id="e_person" placeholder="مالک کا نام"><input id="e_phone" placeholder="فون نمبر"><input id="e_addr" placeholder="پتہ"><input id="e_meter" placeholder="میٹر کوڈ"><button id="csave">تبدیلی محفوظ کریں</button></div>
+<div id="one" hidden><h2 id="name"></h2><p id="info"></p><button id="cedit">✏️ کمپنی ایڈٹ کریں</button><button id="cdel" style="background:#b3261e;color:#fff">🗑️ کمپنی ڈیلیٹ کریں</button><div id="cform" hidden><input id="e_name" placeholder="کمپنی کا نام"><input id="e_person" placeholder="مالک کا نام"><input id="e_phone" placeholder="فون نمبر"><input id="e_addr" placeholder="پتہ"><input id="e_meter" placeholder="میٹر کوڈ"><button id="csave">تبدیلی محفوظ کریں</button></div>
 <label>📷 کیمرہ سے تصویر لیں<input id="cam" type="file" accept="image/*" capture="environment"></label><label>🖼️ گیلری سے تصویر چنیں<input id="photo" type="file" accept="image/*"></label><img id="pv" alt="" hidden>
 <label>پرانی ریڈنگ<input id="old" type="number" dir="ltr"></label><label>نئی ریڈنگ<input id="new" type="number" dir="ltr"></label>
 <select id="mult"><option value="1">سادہ میٹر</option><option value="10">×10 میٹر</option><option value="100">×100 میٹر</option></select>
@@ -44,7 +44,7 @@ addEventListener('appinstalled',()=>b.hidden=true)})();
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,verifyBeforeUpdateEmail,signOut} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
-import {initializeFirestore,persistentLocalCache,doc,getDoc,setDoc,updateDoc,addDoc,collection,query,where,onSnapshot,getDocs,writeBatch} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,doc,getDoc,setDoc,updateDoc,addDoc,collection,query,where,onSnapshot,getDocs,writeBatch,deleteDoc} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 import {initializeAppCheck,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
 import {getAI,getGenerativeModel,GoogleAIBackend} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-ai.js";
 const SITEKEY="6LdqTFUuAAAAAP6WlPF1s5wwKBB449qvrdcvQ7mL",MODELS=["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.6-flash"];
@@ -73,6 +73,8 @@ try{await updateDoc(doc(db,'users',me.uid),x);Object.assign(me,x);header();say('
 if(mail&&mail!==auth.currentUser.email){await verifyBeforeUpdateEmail(auth.currentUser,mail);say('نئے Email پر تصدیق کا لنک بھیجا گیا ہے۔ لنک دبانے کے بعد نئے Email سے لاگ ان کریں۔')}}
 catch(e){e.code==='auth/requires-recent-login'?say('Email بدلنے کے لیے لاگ آؤٹ کر کے دوبارہ لاگ ان کریں، پھر کوشش کریں۔'):fail(e)}};
 $('cedit').onclick=()=>{const c=cos[cur];for(const k of ['name','person','phone','addr','meter'])$('e_'+k).value=c[k]||'';$('cform').hidden=!$('cform').hidden};
+$('cdel').onclick=async()=>{const id=cur,c=cos[id];if(!c||busy||!confirm(`کیا "${c.name}" کو ڈیلیٹ کرنا ہے؟ یہ واپس نہیں ہو گی۔ پرانی ریڈنگز رپورٹ میں رہیں گی۔`))return;
+try{await deleteDoc(doc(col('companies'),id));delete cos[id];cur=null;list();tab('read');say(c.name+': ڈیلیٹ ہو گئی');scrollTo(0,0)}catch(e){fail(e)}};
 $('csave').onclick=async()=>{const x={};for(const k of ['name','person','phone','addr','meter'])x[k]=$('e_'+k).value.trim();if(!x.name)return say('کمپنی کا نام لکھیں');
 const code=norm(x.meter);if(Object.keys(cos).some(k=>k!==cur&&(cos[k].name===x.name||(code&&norm(cos[k].meter)===code))))return say('یہ نام یا میٹر کوڈ کسی اور کمپنی کا ہے');
 try{await updateDoc(doc(col('companies'),cur),x);cos[cur]={...cos[cur],...x};$('name').textContent=x.name;$('info').textContent=[x.person,x.phone,x.addr,x.meter].filter(Boolean).join(' — ');$('cform').hidden=true;list();report();say('کمپنی اپ ڈیٹ ہو گئی ✓')}catch(e){fail(e)}};
